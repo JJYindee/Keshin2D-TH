@@ -1695,6 +1695,9 @@ if KEY_EYE and KEY_EYE_IMG:
             od_ = np.argsort(mx_)
             conv_ = lambda arr: [round(float(t), 1) for t in np.interp(xs_, mx_[od_], (oy + S * (cyL_ + (kb_[1] + np.asarray(arr, np.float32) * syk_ - cyL_) * KSY_ + KDY_ + wdy_))[od_])]
             KE_[tom][nm_] = {"T": conv_(k_["T"]), "B": conv_(k_["B"]), "L": conv_(k_["L"]), "closed": bool(k_.get("closed"))}
+            if k_.get("Tb"):
+                # まつげの帯の絵を動かすときだけ使う、上のふち（keyshape.py eye の --inner-taper。無ければ、書かない = 前と同じ）
+                KE_[tom][nm_]["Tb"] = conv_(k_["Tb"])
             if CHAR.get("key_eye_trim"):
                 # キーの線が無い列（シートの白目の外）では、目の開き（L − B）を 0 にする（char.json の key_eye_trim: true。書かなければ前と同じ）。
                 # モデルの白目の絵（目の枠の絵から取る）が、シートの白目より、目頭・目尻の側へ広いと、線の無い列は、端の値のまま平らに延びる。

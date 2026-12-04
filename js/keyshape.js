@@ -22,13 +22,13 @@ export function setupKeyShapes(env) {
     if (!KE) return null;
     const e = eyes[key], n = e.n, xa = e.xa;
     const K = {};
-    const mk = (nm, L, k, fAbove) => {
+    const mk = (nm, L, k, fAbove, kT = k.T) => {   // kT: この絵の、上のふちの線（まつげの帯の絵は、Tb があれば Tb。ほかは T）
       const nx = Math.max(6, Math.ceil(L.w / 9)), nv = (nx + 1) * ROWS;
       const rest = new Float32Array(nv * 2), uv = new Float32Array(nv * 2), col = new Int16Array(nx + 1), idx = [];
       for (let i = 0; i <= nx; i++) {
         const x = L.x + (L.w * i) / nx, j = clamp(Math.round(x - xa), 0, n - 1);
         col[i] = j;
-        const T = k.T[j], B = Math.max(k.B[j], T + 1), Lw = Math.max(k.L[j], B);
+        const T = kT[j], B = Math.max(k.B[j], T + 1), Lw = Math.max(k.L[j], B);
         const top = Math.min(L.y, T - 1), bot = Math.max(L.y + L.h, Lw + 1);
         const ys = [top, T, (T + B) / 2, B, B + (Lw - B) / 3, B + (2 * (Lw - B)) / 3, Lw, bot];
         for (let r = 0; r < ROWS; r++) {
@@ -39,14 +39,17 @@ export function setupKeyShapes(env) {
         }
       }
       const mesh = makeMesh(new Float32Array(nv * 2), uv, new Uint16Array(idx));
-      return { nm, L, k, nx, col, rest, mesh, tex: makeTexture(L.img), w: 0, fAbove, closed: !!k.closed };
+      return { nm, L, k, kT, nx, col, rest, mesh, tex: makeTexture(L.img), w: 0, fAbove, closed: !!k.closed };
     };
     const arr = (v) => Float32Array.from(v);
     for (const nm in KE) {
       const L = byName['目キー_' + nm + key];
       if (!L || !KE[nm].T) continue;
-      const k = { T: arr(KE[nm].T), B: arr(KE[nm].B), L: arr(KE[nm].L), closed: KE[nm].closed };
-      K[nm] = mk(nm, L, k, 1);
+      // Tb（keyshape.py eye の --inner-taper が出す）: まつげの帯の絵を動かすときだけ使う、上のふち。目頭の側で、帯と先の、絵の上のふちに沿う。
+      // T は、目頭の端で、白目のすぐ上に決まるので、帯の上半分と先が「T より上 = 形を変えずに運ぶ所」になり、半目で、先だけが、ずれて上へ折れる。
+      // 二重の線・下まつげ・目尻の線・白目・開きの計算は、T を使う（Tb があっても、そちらは変わらない）。Tb の無いモデルでは、T だけで動く
+      const k = { T: arr(KE[nm].T), B: arr(KE[nm].B), L: arr(KE[nm].L), closed: KE[nm].closed, Tb: Array.isArray(KE[nm].Tb) && KE[nm].Tb.length === KE[nm].T.length ? arr(KE[nm].Tb) : null };
+      K[nm] = mk(nm, L, k, 1, k.Tb || k.T);
     }
     if (!K.open || !K.closed) return null;
     // under: 下まつげと二重の線。二重の線（帯より上）は、帯の動きの 4 割だけついていく（形は変えない）
@@ -71,8 +74,9 @@ export function setupKeyShapes(env) {
       if (a0 > 1 && cal.every((v, i) => v > 0.03 && v < 0.97 && (i === 0 || v > cal[i - 1] + 0.03))) mid.forEach((e, i) => { e[1] = cal[i]; });
     }
     const T = new Float32Array(n), B = new Float32Array(n), Lw = new Float32Array(n);
+    const TB = Object.keys(K).some((nm) => K[nm].k.Tb) ? new Float32Array(n) : null;      // 今の、帯の絵の上のふち（Tb を、T と同じ重みで混ぜた線。Tb の無いキーは T）
     const ke = { K, under, T, B, Lw, apert: 1 };
-    const add = (k, w) => { if (!w) return; for (let i = 0; i < n; i++) { T[i] += w * k.T[i]; B[i] += w * k.B[i]; Lw[i] += w * k.L[i]; } };
+    const add = (k, w) => { if (!w) return; const kb = k.Tb || k.T; for (let i = 0; i < n; i++) { T[i] += w * k.T[i]; B[i] += w * k.B[i]; Lw[i] += w * k.L[i]; if (TB) TB[i] += w * kb[i]; } };
     // 開き o での、ふつうの目の線と絵の重み（となりの 2 つのキーの間）
     const baseW = (o, f, wt) => {
       let a = base[0], b = base[0], t = 0;
@@ -100,7 +104,7 @@ export function setupKeyShapes(env) {
       baseW(o, 1 - s, wG);
       if (s > 0) { wG.smileClosed = (wG.smileClosed || 0) + s * (1 - o1); wG.smileNarrow = (wG.smileNarrow || 0) + s * o1; }
       if (sh > 0 && wG.closed) { wG.shut = (wG.shut || 0) + wG.closed * sh; wG.closed *= 1 - sh; }
-      T.fill(0); B.fill(0); Lw.fill(0);
+      T.fill(0); B.fill(0); Lw.fill(0); if (TB) TB.fill(0);
       for (const k in wG) if (wG[k]) add(K[k].k, wG[k]);
       const md = sad + gl_ + jt;
       if (md > 0) { add(K.open.k, -md); if (sad) add(K.sad.k, sad); if (gl_) add(K.glare.k, gl_); if (jt) add(K.jito.k, jt); }
@@ -109,6 +113,7 @@ export function setupKeyShapes(env) {
       for (let i = 0; i < n; i++) {
         if (Lw[i] < B[i]) { const m = (Lw[i] + B[i]) / 2; Lw[i] = B[i] = m; }
         if (T[i] > B[i] - 2) T[i] = B[i] - 2;
+        if (TB && TB[i] > B[i] - 2) TB[i] = B[i] - 2;
         ap += Lw[i] - B[i]; ap0 += ko.L[i] - ko.B[i];
         // 白目: 上のふちは、まつげの帯の下のふちと同じだけ、下のふちは、下まぶたの線と同じだけ動かす
         const hgt = Lw[i] - B[i];
@@ -151,9 +156,9 @@ export function setupKeyShapes(env) {
       for (const nm in K) K[nm].w = wI[nm] || 0;
     };
     const place = (q, dy = 0) => {
-      const m = q.mesh, d = m.pos, r = q.rest, k = q.k;
+      const m = q.mesh, d = m.pos, r = q.rest, k = q.k, kT = q.kT, Tn = TB && kT !== k.T ? TB : T;   // 帯の絵で、Tb のあるキーは、Tb どうしで動かす
       for (let i = 0; i <= q.nx; i++) {
-        const j = q.col[i], Tc = T[j], Bc = B[j];
+        const j = q.col[i], Tc = Tn[j], Bc = B[j];
         // このキーで、目の開きが無い列（閉じた目、目頭・目尻の外）は、今の目が開いていても、開きのぶんを引き伸ばさない
         // （帯の下のふちの 1 行が、開きいっぱいに縦へ伸びて、縞になる）。帯の下は、帯と一緒に動かす
         const flat = k.L[j] - k.B[j] < 2, Lc = flat ? Bc : Lw[j];
@@ -162,14 +167,14 @@ export function setupKeyShapes(env) {
         for (let rr = 0; rr < ROWS; rr++) {
           let y;
           switch (rr) {
-            case 0: y = r[v0 * 2 + 1] + (Tc - k.T[j]) * q.fAbove; break;
-            case 1: y = k.T[j] + (Tc - k.T[j]) * q.fAbove; break;
-            case 2: y = (k.T[j] + (Tc - k.T[j]) * q.fAbove + Bc) / 2; break;
+            case 0: y = r[v0 * 2 + 1] + (Tc - kT[j]) * q.fAbove; break;
+            case 1: y = kT[j] + (Tc - kT[j]) * q.fAbove; break;
+            case 2: y = (kT[j] + (Tc - kT[j]) * q.fAbove + Bc) / 2; break;
             case 3: y = Bc; break;
             case 4: y = Bc + (Lc - Bc) / 3; break;
             case 5: y = Bc + (2 * (Lc - Bc)) / 3; break;
             case 6: y = Lc; break;
-            default: y = r[(v0 + 7) * 2 + 1] + (Lc - Math.max(k.L[j], Math.max(k.B[j], k.T[j] + 1)));
+            default: y = r[(v0 + 7) * 2 + 1] + (Lc - Math.max(k.L[j], Math.max(k.B[j], kT[j] + 1)));
           }
           e.group.apply(x, y + dy, out);
           d[(v0 + rr) * 2] = out[0]; d[(v0 + rr) * 2 + 1] = out[1];
