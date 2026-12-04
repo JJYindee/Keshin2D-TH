@@ -747,14 +747,51 @@ function puruXY(dt, out) {
 const forcedPuru = q.has('puruT') ? +q.get('puruT') : null;   // 確認用: ぷるんを、合図から決まった秒数の所で止める
 let eyeRest = 1;       // 今の表情での「開いた目」の開き（細めた表情でも、開ききったことが分かるように）
 const puruTmp = [0, 0];
+// カメラ追従のときの、ぷるんの合図（ほかの動かし方は、下の stepEyeJig の、目ごとの合図）。
+// カメラが読む目の開きは、左右で少し違い、片方が 1〜2 コマ遅れ、ふだんから開ききらない人もいる。目ごとに「4 割より閉じた → 94% まで開いた」で見ると、
+//   片目だけ弾く（片方の読みが浅い）・左右がずれて弾く（片方の読みが遅れる）・一度も弾かない（ふだんの開きが 94% に届かない）が起きる。
+//   ・開きは、その目の「このところの開いた高さ」（hi。上がるのは速く・下がるのはゆっくり・閉じている間は止める）で割って見る。
+//   ・どちらかの目が 4 割より閉じたとき、もう片方も 8 割より閉じていれば、まばたき（両目）。開いたままなら、ウインク（その目だけ）。
+//     （ウインクで、もう片方の読みが 2 割より細まる人は、両目とも弾く。まばたきで片目だけ弾くよりは、目立たない）
+//   ・まばたきは、両目の平均が 9 割まで戻った所で、両目一緒に弾く（画面右の目の 0.026 秒の遅れは、ほかの動かし方と同じ）。
+//   ・閉じ終わってから 1 秒たっても戻らなければ、弾かずに、待つのをやめる（細めたままになったとき、ずっとあとで急に弾かないように）。
+// まぶたを描き足した顔の動画と、決めたまばたきの値を、カメラの入口に流して確かめた。本物のカメラ・人のまばたきでは、まだ確かめていない
+const CAMP = { on: false, hi: { R: 1, L: 1 }, n: { R: 1, L: 1 }, st: '', tLow: -9 };
+function camPuru(dt, ts) {
+  const er = Math.max(eyeRest, 0.05), n = CAMP.n;
+  for (const k of ['R', 'L']) {
+    const r = Math.min(eyes[k].open, 1) / er;
+    if (!CAMP.on) CAMP.hi[k] = r;
+    else if (r > CAMP.hi[k]) CAMP.hi[k] += (r - CAMP.hi[k]) * (1 - Math.exp(-dt * 4));
+    else if (!CAMP.st) CAMP.hi[k] += (r - CAMP.hi[k]) * (1 - Math.exp(-dt * 0.5));
+    CAMP.hi[k] = clamp(CAMP.hi[k], 0.25, 1.2);
+    n[k] = r / CAMP.hi[k];
+    eyes[k].jig.armed = false;   // ほかの動かし方へ戻ったとき、古い合図待ちが残らないように
+  }
+  if (!CAMP.on) { CAMP.on = true; CAMP.st = ''; }
+  const mn = Math.min(n.R, n.L), mx = Math.max(n.R, n.L);
+  if (mn < 0.4 && mx < 0.8) { CAMP.st = 'both'; CAMP.tLow = ts; }
+  else if (mn < 0.4 && CAMP.st !== 'both') { CAMP.st = n.R < n.L ? 'R' : 'L'; CAMP.tLow = ts; }
+  else if (CAMP.st) {
+    if (ts - CAMP.tLow > 1) CAMP.st = '';
+    else if (CAMP.st === 'both' ? (n.R + n.L) / 2 >= 0.9 : n[CAMP.st] >= 0.9) {
+      if (CAMP.st !== 'L') eyes.R.jig.t0 = ts;
+      if (CAMP.st !== 'R') eyes.L.jig.t0 = ts + 0.026;
+      CAMP.st = '';
+    }
+  }
+}
 // 位置のゆれは、視線が動いたとき・頭が動いたときに、ばねを弾く
 function stepEyeJig(dt, dv, dvy, time) {
   const steps = Math.max(1, Math.ceil(dt / 0.008)), h = dt / steps, amt = tune.sway * USER.sway / 1.5, ts = time / 1000;
   const follow = 1 - Math.exp(-dt * 38);
+  const camP = mode === 'camera';
+  if (camP) camPuru(dt, ts); else CAMP.on = false;
   for (const key of ['R', 'L']) {
     const e = eyes[key], j = e.jig, late = key === 'L';   // 画面右の目は 26ms 遅らせ、少し小さく揺らす（左右がそろいすぎないように）
     const op = Math.min(e.open, 1);
-    if (op < 0.4 * eyeRest) j.armed = true;
+    if (camP) { /* 合図は、上の camPuru が、両目まとめて出す */ }
+    else if (op < 0.4 * eyeRest) j.armed = true;
     else if (j.armed && op >= 0.94 * eyeRest) { j.armed = false; j.t0 = ts + (late ? 0.026 : 0); }
     if (forcedPuru !== null) { puruXY(forcedPuru, puruTmp); j.px = puruTmp[0]; j.py = puruTmp[1]; j.sh = 0; }
     else {
@@ -2294,7 +2331,10 @@ function render(time, dt) {
 const mouse = { x: 0, y: 0 };
 let previewT0 = -1;   // 「ためしに動かす」を始めた時刻（秒。-1 = していない）
 // ためしに動かす: 手で止めているときは、前の動かし方へ戻してから。マウスのときだけ動く（カメラ・おまかせでは、もう動いている）
-function previewMotion() { if (mode === 'manual') setMode(lastLive); if (mode === 'mouse') previewT0 = performance.now() / 1000; }
+// 始まりの時刻は、押した時刻ではなく、次に描くコマの時計で決める。描く関数が受け取る時刻は、そのコマが実際に走る時刻より、少し前（数ミリ秒〜十数ミリ秒）。
+// 押した時刻（performance.now()）をそのまま入れると、次のコマの時計より後になることがあり、「まだ始まっていない」と見て、動く前に打ち切っていた
+const PREVIEW_ARM = -2;   // 押された（始まりの時刻は、まだ決めていない）
+function previewMotion() { if (mode === 'manual') setMode(lastLive); if (mode === 'mouse') previewT0 = PREVIEW_ARM; }
 addEventListener('pointermove', (e) => {
   mouse.x = clamp((e.clientX / innerWidth) * 2 - 1, -1, 1);
   mouse.y = clamp((e.clientY / innerHeight) * 2 - 1, -1, 1);
@@ -2403,11 +2443,14 @@ function trackCamera(time) {
   const b = {};
   for (const c of res.faceBlendshapes[0].categories) b[c.categoryName] = c.score;
   const m = res.facialTransformationMatrixes[0].data; // 列優先の 4x4
-  // TODO: 要確認 - 回転の符号は実機のカメラで未検証。向きが逆なら「鏡写し」を切り替えるか、ここの符号を直す
+  // 向きの符号は、顔の写った動画を、Chrome のテスト用の偽のカメラ（--use-file-for-fake-video-capture）に流して、出てくる向きを読んで確かめた。
+  //   左右（yaw）: 鏡写し = 鏡と同じ側を向く・鏡写しを外す = 映像と同じ側を向く。
+  //   かしげ（roll）: 左右を返すと、回る向きも返る。yaw に −s を掛けるなら、roll は +s（前は、どちらも −s で、かしげだけ逆へ傾いていた）。
+  //   本物のカメラ・人の顔の動きでは、まだ確かめていない
   const s = mirror ? 1 : -1;
   target.yaw = clamp((Math.atan2(m[8], m[10]) / DEG) * -s, -30, 30);
   target.pitch = clamp((Math.asin(clamp(-m[9], -1, 1)) / DEG) * -1, -25, 25);
-  target.roll = clamp((Math.atan2(m[1], m[5]) / DEG) * -s, -25, 25);
+  target.roll = clamp((Math.atan2(m[1], m[5]) / DEG) * s, -25, 25);
   target.bodyX = clamp(target.yaw / 60, -1, 1);
   const eye = (v) => 1 - clamp((v - 0.12) / 0.45, 0, 1);
   const smile = ((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2;
@@ -2721,6 +2764,7 @@ function updateTargets(time) {
     target.bodyX = mouse.x * 0.5;
     target.gazeX = clamp(mouse.x * 0.8 + saccade.x, -1, 1);
     target.gazeY = clamp(mouse.y * 0.8 + saccade.y, -1, 1);
+    if (previewT0 === PREVIEW_ARM) previewT0 = tw;
     if (previewT0 >= 0) {   // ためしの動き: 約 2.4 秒。左右に 1 往復半 → うなずき → もとの向きへ
       const u = tw - previewT0, D = 2.4;
       if (u >= D || u < 0) previewT0 = -1;
@@ -2753,6 +2797,7 @@ let lastLive = 'mouse';   // 手で止める前の動かし方（「止めるの
 function setMode(m) {
   if (mode === 'demo' && m !== 'demo') setExpr('通常');   // おまかせ（ひとり芝居）が出していた表情を、残さない
   mode = m;
+  if (m !== 'mouse') previewT0 = -1;   // ためしの動きは、マウスのときだけ。押したあとで、ほかへ切り替えたら、あとで戻ったときに始まらないように
   if (m !== 'manual') lastLive = m;
   for (const o of document.querySelectorAll('#dirs button')) o.classList.remove('on');
   idle = !(m === 'manual' && fixed);
@@ -3340,7 +3385,8 @@ if (q.has('sim')) {
   requestAnimationFrame(() => { for (let i = 1; i <= n; i++) { skipDraw = i < n; step(i * 1000 / 60, 1 / 60); } hold(); });
 } else requestAnimationFrame(frame);
 window.__ready = true;
-window.__state = () => ({ mode, expr: exprName, yaw: cur.yaw, pitch: cur.pitch, user: Object.assign({}, USER) });   // 確認の道具（uicheck.mjs）が読む
+window.__state = () => ({ mode, expr: exprName, yaw: cur.yaw, pitch: cur.pitch, user: Object.assign({}, USER),   // 確認の道具（uicheck.mjs）が読む
+  roll: cur.roll, eyeR: eyes.R.open, eyeL: eyes.L.open, puruT0R: eyes.R.jig.t0, puruT0L: eyes.L.jig.t0 });   // カメラ追従の確かめ用: かしげ・描いた目の開き・ぷるんの合図の時刻（秒）
 // 揺れ物の今の状態（確認の道具 livecap.mjs --probe が読む。何回揺れて、何秒で止まるかを、数字で見るため）。J は、固い板（frame）の一次の変換
 window.__phys = () => PHYS.map((s) => ({ id: s.id, phi: s.phi, phi2: s.phi2, by: s.by, J: s.frameObj ? Array.from(s.frameObj.J) : null }));
 
