@@ -3,6 +3,25 @@
 このプロジェクトの主な変更を記録します。
 All notable changes to this project are recorded here.
 
+## [未公開] / Unreleased
+
+公開のあとで見つかった所の直しです。 / Fixes after the first release.
+
+### 直した所 / Fixed
+
+- **Web カメラ: 首をかしげると、アバターが逆へ傾いていた。** 鏡写し（初期値）なら、鏡と同じ側へ、鏡写しを外すと、映像と同じ側へ傾く。 / Webcam: head tilt (roll) was reversed.
+- **Web カメラ: まばたきのあとの、瞳の小さな弾みが、片目だけ出る・左右でずれて出る・ふだんから目の細い人では出ない、ことがあった。** カメラのときは、両目をまとめて見て、まばたきなら両目一緒に、ウインクなら、その目だけ弾く。 / Webcam: the small pupil bounce after a blink could fire on one eye only, out of sync, or never.
+- **「▶ ためしに動かす」を押しても、顔が動かないことがあった**（押した瞬間と、画面の 1 コマの区切りのずれ）。 / The "try it" preview button sometimes did nothing.
+- **同梱の 2 体: 目を半分ほど閉じると、目頭のまつげの先が、帯から離れて、上へ折れて見えた。** 目のキーに、まつげの帯の絵だけが使う上のふち（`Tb`）を足した。 / Bundled models: the inner tip of the upper lash folded upward on half-closed eyes.
+
+### キャラを作る道具（partsgen）
+
+- `keyshape.py eye` に `--inner-taper <割合>`（書かなければ、前と同じ）。上の、目頭のまつげの先の直し。`partsgen/WORKFLOW.md` の段階 5c。
+
+### 確かめた範囲
+
+- Web カメラの 2 つは、顔の写真から作った動画と、決めたまばたきの値を、Chrome のテスト用の偽のカメラに流して確かめた。**本物のカメラ・人の顔の動きでは、まだ確かめていない。**
+
 ## [0.1.0] - 2026-11-25
 
 最初の公開版です。 / First public release.
