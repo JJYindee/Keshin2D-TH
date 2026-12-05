@@ -21,12 +21,12 @@
 
 - **起動**: `python tools/serve.py`（`start.bat`・`start.sh`）。`--model <名前>`・`--port <番号>`・`--no-browser`。`index.html` を直接開いても、動かない（ファイルからの読み込みを、ブラウザが止める）。
 - **Python** は、仮想環境（`.venv`）で、`-I` を付けて実行する（`./.venv/Scripts/python.exe -I partsgen/tools/pipeline.py …`。Windows 以外は `./.venv/bin/python`）。ビューアと `tools/serve.py`・`tools/check_repo.py` は、標準ライブラリだけで動く。
-- **同梱のモデルは `kurage02` と `chiwa`。** `models/<名前>/` は、道具（`pipeline.py model <名前>`）が、`partsgen/chars/<名前>/char.json` から書き出した物。手で書き換えない（直すのは `char.json`）。書き出しには、元の絵と、描かせた絵のある作業フォルダが要る（リポジトリには入っていない）。
+- **同梱のモデルは `kurage02` と `chiwa`（と、チワが変身するチビ `chibi`・クラゲちゃんが変身するチビ `chibi_kurage`）。演技・手・変身の付け方は `partsgen/GIMMICKS.md`、新しいギミックを言葉で頼まれたときの進め方は `partsgen/GIMMICK_PROMPT.md`。** `models/<名前>/` は、道具（`pipeline.py model <名前>`）が、`partsgen/chars/<名前>/char.json` から書き出した物。手で書き換えない（直すのは `char.json`）。書き出しには、元の絵と、描かせた絵のある作業フォルダが要る（リポジトリには入っていない）。
 - **自分で作ったモデル・設定・起動用の bat は、git に入れない**（`.gitignore` で外してある。`models/<名前>/`・`partsgen/chars/<名前>/`・`start_<名前>.bat`）。
 - **`vendor/` の中は変えない**（同梱した外部の物。チェックサムと合わなくなる）。
 - **新しい動きは、モデルの設定に書いたときだけ効く項目にする。** 書かなければ、前と同じ動き・同じ書き出しになるようにする（同梱の 2 体が変わらないことを、下の方法で確かめる）。
 - **文字コードと改行**: UTF-8（BOM なし）・LF。`.bat` は英数字だけ・CRLF（cmd.exe が、ほかの文字を読み違える）。`.ps1` は BOM 付き・CRLF。
-- 文書を変えたら、`README.md` と `README.en.md` をそろえる。作り方や確かめ方を変えたら、`partsgen/WORKFLOW.md`・`MASTER_PROMPT.md`・`KNOWHOW.md`・ひな形（`partsgen/chars/_template/`）も直す。
+- 文書を変えたら、`README.md` と `README.en.md`・`README.zh-CN.md`（簡体字中国語）をそろえる。作り方や確かめ方を変えたら、`partsgen/WORKFLOW.md`・`MASTER_PROMPT.md`・`KNOWHOW.md`・ひな形（`partsgen/chars/_template/`）も直す。
 - コミットは、利用者に頼まれてから行う。
 - 撮影の道具（Chrome を使う物）は、**2 つ同時に走らせない**。終わったら、起動した処理が残っていないことを確かめる（`partsgen/tools/procs.ps1`）。**利用者がふだん使っているブラウザは、終了させない。**
 - 画像生成（Codex）は、利用者の使用量を使う。描かせる前に、枚数と時間の見込みを伝える。
@@ -44,7 +44,7 @@
 | 変えた物 | 確かめること |
 |---|---|
 | どれでも | `python tools/check_repo.py` が全部 ok（JSON・モデルの絵のそろい方・チェックサム・文書のリンク・サーバーの起動・書き出しが開けないモデル名を断ること。ブラウザは使わない） |
-| ビューア・エンジン（`index.html`・`js/`） | `node partsgen/tools/uicheck.mjs kurage02 <出力フォルダ>` と `chiwa` が全部 ok（40 項目。画面の操作を、ヘッドレスの Chrome で実際に動かす） |
+| ビューア・エンジン（`index.html`・`js/`） | `node partsgen/tools/uicheck.mjs kurage02 <出力フォルダ>` と `chiwa` が全部 ok（45 項目。画面の操作を、ヘッドレスの Chrome で実際に動かす） |
 | エンジンの動き | 変える前とあとで、同梱のモデルの決まった姿勢を撮って、画素で比べる（`partsgen/tools/regress.py shoot <モデル> <出力>` → `compare <前> <あと>`。乱数を使う `demo_*` の 3 枚のほかは、同じになるはず） |
 | 道具（`partsgen/tools/`） | 同梱のモデルを、別名で書き出し直して（`pipeline.py model <名前> <名前>_t`）、`models/<名前>/` と、ファイルごとに比べる（作業フォルダがある PC でだけ、できる。試しの `models/<名前>_t/` と `start_<名前>_t.bat` は、あとで消す） |
 
@@ -72,4 +72,9 @@
 - **`fidscale.py` の `--box` は、正方形にする。** 横長にすると、基準画像だけが引き伸ばされて、比べを読み違える。
 - **Windows のシェルに直接書いた Python は、日本語の出力が文字化けする**（`sys.stdout.reconfigure(encoding="utf-8")` を付ける）。Git Bash のヒアドキュメントに、長い日本語のスクリプトを書くと、失敗することがある。スクリプトは、ファイルに書いてから実行する。
 - **モデルの絵の名前は、大文字小文字まで合わせる。** Windows では動いても、GitHub Pages などでは読めない（`tools/check_repo.py` が確かめる）。
+- **まつげを、髪・髪飾りの上に出さない（`lashOver` は 0）。** 基準の絵に近く見えても、浮いて見える。チビ 2 体で続けて、利用者に直された。
+- **ほかのキャラから写した絵・値に、そのキャラ固有の特徴（牙・線の色・比率）を持ち込まない。** クラゲちゃんの演技の口が、チワの牙つきの口のままだった。
+- **「拡大して確かめた」と言えるのは、目 7 倍・表情の全部・上下のいちばん端・付け根まで見てから。** 新しいキャラを作る前に、手本のキャラの `NOTES.md` の「動かして見た人の指摘と、直し」と、`partsgen/KNOWHOW.md` の 7 章を読む。
 - **「道具が全部 ok」は、見た目の合格ではない。** 向きごと・表情ごとに、初めて見る人が変だと思う所が無いかを、1 枚ずつ見直す（`partsgen/KNOWHOW.md`）。
+- **固い素材に見える飾り（真珠の鎖・しずく・樹脂の花・ブローチ）を、伸び縮みさせない。** 布・ひもは、伸びてよい。揺れ物を足すときに、素材で分けて、付け方を変える（`partsgen/WORKFLOW.md` の「硬い小物」の表）。揺れ物の多いキャラで、利用者に直された。
+- **細い物（鎖・ひも）が途中で切れた絵は、使わない。清書した飾りは、元の絵と並べて見る。** 単体では、きれいに見える（布が 1 枚足りないリボン・小さい花を、通していた）。
