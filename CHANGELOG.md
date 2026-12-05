@@ -9,6 +9,8 @@ All notable changes to this project are recorded here.
 
 ### 直した所 / Fixed
 
+- **操作パネルの行（スライダー・口の色）を、`model.json` の名前や値を HTML として埋め込んで作っていた。** 細工した `model.json` のモデルを置いて開くと、その中のスクリプトが、ビューアの画面で動いた。今は、名前は文字として、値は入力欄の値としてだけ入れる（見た目と動きは同じ）。 / The control panel rows (sliders, mouth colours) were built by putting names and values from `model.json` into HTML, so a crafted `model.json` could run a script in the viewer. Names are now set as text and values as input values only (the panel looks and works the same).
+- **`pipeline.py model` で、モデルの名前に `..` や空を渡すと、書き出しの差し替えで、リポジトリそのものや `models/` を消してしまうことがあった。** 今は、ビューアで開ける名前（英数字と `_`・`-`）だけを受け付ける（`shots`・`audit`・`fidelity` も同じ）。`tools/check_repo.py` で、これを確かめる。 / `pipeline.py model` could delete the repository or `models/` when given `..` or an empty model name; it now accepts only names the viewer can open (letters, digits, `_` and `-`), as do `shots`, `audit` and `fidelity`. `tools/check_repo.py` checks this.
 - **Web カメラ: 首をかしげると、アバターが逆へ傾いていた。** 鏡写し（初期値）なら、鏡と同じ側へ、鏡写しを外すと、映像と同じ側へ傾く。 / Webcam: head tilt (roll) was reversed.
 - **Web カメラ: まばたきのあとの、瞳の小さな弾みが、片目だけ出る・左右でずれて出る・ふだんから目の細い人では出ない、ことがあった。** カメラのときは、両目をまとめて見て、まばたきなら両目一緒に、ウインクなら、その目だけ弾く。 / Webcam: the small pupil bounce after a blink could fire on one eye only, out of sync, or never.
 - **「▶ ためしに動かす」を押しても、顔が動かないことがあった**（押した瞬間と、画面の 1 コマの区切りのずれ）。 / The "try it" preview button sometimes did nothing.
