@@ -69,6 +69,7 @@ JOBS = {
     "23": ("23_iris_star", {"eye": "_eye_ref"}),
     "24": ("24_iris_swirl", {"eye": "_eye_ref"}),
     "25": ("25_iris_dark", {"eye": "_eye_ref"}),
+    "27": ("27_iris_uru", {"eye": "_eye_ref"}),      # 実験 24: うるうるの瞳
     "26": ("26_tears_eye", {"eye": "_eyec_ref"}),
     "32": ("32_eye_closed", {"eye": "_eyec_ref"}),
     "34": ("34_eye_smile", {"eye": "_eyec_ref"}),
@@ -78,11 +79,11 @@ JOBS = {
     "35": ("35_ear", {"ear": "_ear_ref"}),
     "36": ("36_head", {"head": "_head_ref"}),
 }
-SQUARE = {"22", "23", "24", "25", "26", "30", "31", "32", "33", "34", "35", "36"}           # 位置合わせをしない絵（拡大もしない）
+SQUARE = {"22", "23", "24", "25", "26", "27", "30", "31", "32", "33", "34", "35", "36"}           # 位置合わせをしない絵（拡大もしない）
 # build2.py へ環境変数で渡す絵
 MODEL_ENV = {"FRONT_ONLY": "03b_front_hair_only", "BANGS_ONLY": "09_bangs_only", "SIDE_ONLY": "10_side_hair_only",
              "NECKDOWN": "11_neck_down", "HAT": "12_hat", "ORNAMENT": "13_ornament", "TEARS": "20_tears", "SWEAT": "21_sweat"}
-MODEL_ENV_RAW = {"HEAD": "36_head", "BROW": "33_brow", "EAR": "35_ear", "IRIS_BASE": "30_iris_base", "EYE_FRAME": "31_eye_frame", "IRIS_HEART": "22_iris_heart", "IRIS_STAR": "23_iris_star", "IRIS_SWIRL": "24_iris_swirl", "IRIS_DARK": "25_iris_dark",
+MODEL_ENV_RAW = {"HEAD": "36_head", "BROW": "33_brow", "EAR": "35_ear", "IRIS_BASE": "30_iris_base", "EYE_FRAME": "31_eye_frame", "IRIS_HEART": "22_iris_heart", "IRIS_STAR": "23_iris_star", "IRIS_SWIRL": "24_iris_swirl", "IRIS_DARK": "25_iris_dark", "IRIS_URU": "27_iris_uru", "IRIS_ANGRY": "28_iris_angry", "IRIS_3D_BASE": "29_iris_3d_base", "IRIS_3D_HL": "29_iris_3d_hl",
                  "EYE_CLOSED": "32_eye_closed", "EYE_SMILE": "34_eye_smile", "TEARS_EYE": "26_tears_eye"}
 # キーの形のシート（段階 5c）の、共通の指示文。chars/<キャラ名>/prompts/prompt_<番号>.txt が無ければ、これを使う
 # （61〜64 と、2 つ目の案 65〜68 は、同じ指示文。保存する名前は、指示文の中の {OUT} を置き換えて渡す）
