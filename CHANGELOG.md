@@ -3,7 +3,7 @@
 このプロジェクトの主な変更を記録します。
 All notable changes to this project are recorded here.
 
-## [未公開] / Unreleased
+## [0.2.0] - 2026-12-05
 
 最初の公開版のあとで、足した物と、直した所です。 / Additions and fixes since the first release.
 
@@ -82,4 +82,5 @@ All notable changes to this project are recorded here.
 - Japanese and English READMEs, a guide for coding agents (`AGENTS.md`), security, support and contributing guides, issue and pull request templates.
 - Repository checks (`tools/check_repo.py`) and CI on GitHub Actions.
 
+[0.2.0]: https://github.com/rotejin/Keshin2D/releases/tag/v0.2.0
 [0.1.0]: https://github.com/rotejin/Keshin2D/releases/tag/v0.1.0
