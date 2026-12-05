@@ -17,7 +17,18 @@ export async function setupHands(env) {
   let cfg = null;
   try { const r = await fetch(dir + '/hands.json'); if (r.ok) cfg = await r.json(); } catch (e) { cfg = null; }
   if (!cfg || !cfg.arms) return null;
-  const load = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('手の絵を読み込めません: ' + src)); im.src = dir + '/' + src; });
+  // 絵は、まとめて読みはじめる（前は、1 枚ずつ順に待っていた = 枚数ぶんの往復を順に待つので、配る側が遅いと、大きく遅れた）。
+  // 同じ絵を 2 度頼まれたら、読みはじめてある物を返す
+  const loads = new Map();
+  let loadedN = 0;
+  const load = (src) => {
+    if (!loads.has(src)) {
+      const p = new Promise((res, rej) => { const im = new Image(); im.onload = () => { loadedN++; if (env.progress) env.progress(loadedN, loads.size); res(im); }; im.onerror = () => rej(new Error('手の絵を読み込めません: ' + src)); im.src = dir + '/' + src; });
+      p.catch(() => {});   // 失敗は、使う所（下の texJobs・shapeJobs）で扱う
+      loads.set(src, p);
+    }
+    return loads.get(src);
+  };
   const DEG = Math.PI / 180, TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -70,14 +81,17 @@ export async function setupHands(env) {
   if (q.has('hand_lx')) PLACE.L = Object.assign({}, PLACE.L, { x: +q.get('hand_lx') });
   if (q.has('hand_rx')) PLACE.R = Object.assign({}, PLACE.R, { x: +q.get('hand_rx') });
   if (q.has('hand_y')) { PLACE.L = Object.assign({}, PLACE.L, { y: +q.get('hand_y') }); PLACE.R = Object.assign({}, PLACE.R, { y: +q.get('hand_y') }); }
-  const arms = {};
+  // 絵は、待たずに読みはじめて、そろった所で使えるようにする（下の loaded）。キャラの最初の表示を、手の絵（10 MB ほど）のぶん遅らせない。
+  // そろうまでは、手の動きは出せない（usable が false = パネルのボタンは薄いまま）
+  const arms = {}, texJobs = [], shapeJobs = [];
+  let texOk = false;
   for (const side of Object.keys(cfg.arms)) {
     const a = cfg.arms[side], tex = { hands: {} };
-    for (const k of ['back', 'front']) tex[k] = makeTexture(await load(a.img[k]));
+    for (const k of ['back', 'front']) texJobs.push(load(a.img[k]).then((im) => { tex[k] = makeTexture(im); }));
     const shapes = a.hands || { open: a.img.hand };   // 実験 47b: 手の形の 絵は、MOVES で 使う形だけを、MOVES の あとで 読む（下の「使う形だけ 読む」）
     const quad = () => makeMesh(new Float32Array(8), new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), new Uint16Array([0, 1, 2, 1, 3, 2]));
     let long = null;   // 実験 45: 長いそで（hands.json の long。顔の高さまで 届く 前腕）
-    if (a.long) { long = { w: a.long.size[0], h: a.long.size[1], elbow: a.long.elbow }; tex.backLong = makeTexture(await load(a.long.img.back)); tex.frontLong = makeTexture(await load(a.long.img.front)); }
+    if (a.long) { long = { w: a.long.size[0], h: a.long.size[1], elbow: a.long.elbow }; texJobs.push(load(a.long.img.back).then((im) => { tex.backLong = makeTexture(im); }), load(a.long.img.front).then((im) => { tex.frontLong = makeTexture(im); })); }
     const dims = {};   // 実験 43: 今の枠に 収まらない形（マイク）は、自分の 大きさと 手首の所を 持つ（hands.json の dims）
     for (const k of Object.keys(a.dims || {})) dims[k] = { w: a.dims[k].size[0], h: a.dims[k].size[1], wrist: a.dims[k].wrist };
     arms[side] = { side, sg: side === 'L' ? 1 : -1, w: a.size[0], h: a.size[1], elbow: a.elbow, wrist: a.wrist, tex, shapes, dims, long, sleeve: '', q: { back: quad(), hand: quad(), front: quad() },
@@ -232,12 +246,16 @@ export async function setupHands(env) {
       const arm = arms[side];
       for (const k of Object.keys(arm.shapes)) {
         if (!USED.has(k)) continue;
-        try { arm.tex.hands[k] = makeTexture(await load(arm.shapes[k])); } catch (e) { console.warn(e.message); }
+        shapeJobs.push(load(arm.shapes[k]).then((im) => { arm.tex.hands[k] = makeTexture(im); }, (e) => { console.warn(e.message); }));
       }
     }
   }
   // その形の絵が 無いモデルでは、出さない（ボタンも 作らない）
-  const usable = (name) => has(name) && GIMMICKS[name].every(([side, mv]) => !!arms[side] && [MOVES[mv].shape || 'open', ...(MOVES[mv].need || [])].every((k) => arms[side].tex.hands[k]) && (MOVES[mv].sleeve !== 'long' || !!arms[side].long));   // 実験 47b: 腕が 無い側を 使う物は 出せない（前は「腕が無ければ 飛ばす」= 空いた手だけで 出す 作りの 名残）   // 長いそでの動きは、長いそでの絵が 要る
+  // 絵が全部そろったら true（腕・そでの絵が読めなければ false = 手は使えない。前は、ここで setupHands が失敗して、手なしで続けていた）
+  const loaded = Promise.all(texJobs).then(() => Promise.all(shapeJobs)).then(() => { texOk = true; return true; }, (e) => { console.warn(e.message); return false; });
+  // declared: hands.json に、その動きの絵が書いてある（パネルのボタンを作るかどうか）。usable: その絵が読めていて、今使える
+  const declared = (name) => has(name) && GIMMICKS[name].every(([side, mv]) => !!arms[side] && [MOVES[mv].shape || 'open', ...(MOVES[mv].need || [])].every((k) => !!arms[side].shapes[k]) && (MOVES[mv].sleeve !== 'long' || !!arms[side].long));
+  const usable = (name) => texOk && has(name) && GIMMICKS[name].every(([side, mv]) => !!arms[side] && [MOVES[mv].shape || 'open', ...(MOVES[mv].need || [])].every((k) => arms[side].tex.hands[k]) && (MOVES[mv].sleeve !== 'long' || !!arms[side].long));   // 実験 47b: 腕が 無い側を 使う物は 出せない（前は「腕が無ければ 飛ばす」= 空いた手だけで 出す 作りの 名残）   // 長いそでの動きは、長いそでの絵が 要る
   const run = [];   // いま動いている物 { arm, move, t0 }
   let now = 0, last = null, busyUntil = -1;
   // ---- 実験 47: 手の重なりの 決まり（作者「連続で押すと 手が被って 発火する → 両手・左手・右手 に分けて、今 動いている方を 優先」）----
@@ -285,7 +303,7 @@ export async function setupHands(env) {
   const holding = (name) => has(name) && GIMMICKS[name].some(([side]) => run.some((r) => r.arm === arms[side] && r.hold && r.rel == null));
   // 確認用: 決めた瞬間で止める（'wave:1.2' = 手をふる の 1.2 秒め）
   let frozen = null;
-  function freeze(spec) { const [name, u] = String(spec).split(':'); if (has(name)) frozen = { name, u: +u || 0 }; }   // 手を出さない身振り（やれやれ）は、frozenAt() を js/avatar.js が読む
+  function freeze(spec) { const [name, u] = String(spec).split(':'); if (texOk && has(name)) frozen = { name, u: +u || 0 }; }   // 手を出さない身振り（やれやれ）は、frozenAt() を js/avatar.js が読む
 
   const P = [[0, 0], [1, 0], [0, 1], [1, 1]];
   function setQuad(m, arm, ox, oy, px, py, ang, sc, sy = 1, sx = 1) {   // (px, py) を中心に ang 回して、(ox, oy) に置く。sy: 絵の縦だけの倍率（ちょいちょい）・sx: 横だけの倍率（実験 46。手首を ひねって見せる）
@@ -382,7 +400,7 @@ export async function setupHands(env) {
     }
   }
   const inUse = () => run.length > 0 || now < busyUntil || !!frozen;   // 実験 49: 手を 何かに 使っている（手の動き・遅れて 始まる 手・マイクを 持つ・下ろす途中・やれやれ・止めた絵）。この間に 出せる 演技は ひょこっ だけ
-  return { play, hold, holding, canPlay, canHold, sideOf, freeze, draw, inUse, list: Object.keys(GIMMICKS).filter((n) => usable(n) && !HOLDS.has(n)), holds: [...HOLDS].filter(usable), labels: LABELS, frozenAt: () => frozen,
+  return { play, hold, holding, canPlay, canHold, sideOf, freeze, draw, inUse, list: Object.keys(GIMMICKS).filter((n) => declared(n) && !HOLDS.has(n)), holds: [...HOLDS].filter(declared), loaded, ready: () => texOk, labels: LABELS, frozenAt: () => frozen,
     active: () => (!!frozen && !HOLDS.has(frozen.name)) || run.some((r) => !r.hold) || now < busyUntil,   // 保つ物（マイク）の間は 含めない（歌っている間は ふだんの顔の動きのまま）
     lift: (side) => (arms[side] && arms[side].on ? 1 - clamp(arms[side].y, 0, 1) : 0),
     last: () => last,

@@ -304,10 +304,12 @@ const LAYERS = model.layers;
 const byName = {};
 for (const L of LAYERS) byName[L.name] = L;
 status('画像を読み込み中…');
+// 読み込みの進み具合（n 枚 / 全部）。パネルに出し、チビへの変身（js/twin.js）が、重ねた側のページの進み具合を読むのにも使う
+window.__loading = { n: 0, total: LAYERS.length, err: '' };
 await Promise.all(LAYERS.map((L) => new Promise((resolve, reject) => {
   const im = new Image();
-  im.onload = () => { L.img = im; resolve(); };
-  im.onerror = () => reject(new Error('画像を読み込めません: ' + L.src));
+  im.onload = () => { L.img = im; status('画像を読み込み中… ' + (++window.__loading.n) + ' / ' + LAYERS.length); resolve(); };
+  im.onerror = () => { window.__loading.err = L.src; reject(new Error('画像を読み込めません: ' + L.src)); };
   im.src = MODEL_DIR + '/parts/' + L.src;
 })));
 // PSD のクリッピング（服の影はシャツの形で切る）は、動きが同じなので読み込み時に焼き込む
@@ -2392,8 +2394,9 @@ function handFollowAt(x, y, fp, out) {
 }
 const HANDS = q.get('hands') === '0' || !(model.hands || q.has('handset')) ? null : await import('./hands.js?v=' + JS_V).then((m) => m.setupHands({ dir: 'hands/' + MODEL_NAME + (q.get('handset') ? '_' + q.get('handset').replace(/[^A-Za-z0-9_\-]/g, '') : ''), q,
   shadow: (on, color) => { setBlend(!!on); setMask(NONE, NONE); gl.uniform3fv(U.uTint, on ? color : [1, 1, 1]); }, makeTexture,   // 確認用: URL の handset=b で、hands/<名前>_b の絵を使う（手の絵の 見比べ）
-   makeMesh, uploadPos, drawRaw: (m, t, a) => drawRaw(m, t, a), follow: handFollowAt, followK: () => tune.handFollow, blocked: () => actBusy() })).catch((e) => { console.warn('手の絵を 読めませんでした（手なしで 続けます）:', e); return null; });   // 実験 47b
-if (HANDS && q.has('handPose')) HANDS.freeze(q.get('handPose'));
+   makeMesh, uploadPos, drawRaw: (m, t, a) => drawRaw(m, t, a), follow: handFollowAt, followK: () => tune.handFollow, blocked: () => actBusy(),
+   progress: (n, total) => { const h = document.getElementById('handsh'); if (h) h.textContent = n < total ? '手（読み込み中… ' + n + ' / ' + total + '）' : '手'; } })).catch((e) => { console.warn('手の絵を 読めませんでした（手なしで 続けます）:', e); return null; });   // 実験 47b
+if (HANDS && q.has('handPose')) { await HANDS.loaded; HANDS.freeze(q.get('handPose')); }   // 止めた絵（handPose）は、手の絵がそろってから
 // ---- 演技「ひょこっ＋動画」（実験 50）の 動画（js/clip.js）。clips/<モデル>/clips.json が 無ければ、何もしない = 前と同じ。URL の clip=0 で なし。
 // 置き場所の 初期値（clips.json に 書いていない とき）は、モデルの 映し方の 基準（model.json の view）の 画面いっぱい。
 // 緑を 抜く 値は URL の clip_kl=（抜きはじめ）・clip_kh=（抜ききる）・clip_sp=（ふちの 緑かぶりを 抑える 割合）
@@ -2541,6 +2544,8 @@ const HAND_KEYS = { w: 'wave', b: 'bye', g: 'both', p: 'peace', y: 'hai', u: 'pe
     const btns = [...root.querySelectorAll('button')];
     setInterval(() => { for (const b of btns) b.classList.toggle('busy', TWIN && TWIN.locked() ? true : b.dataset.sing ? !SING.on && !HANDS.canHold('mic') : !HANDS.canPlay(b.dataset.hand)); }, 100);
     root.hidden = false; if (head) head.hidden = false;
+    // 手の絵は、キャラを出したあとも読み込みが続く（その間、見出しに進み具合が出て、ボタンは薄い）。腕の絵が読めなかったら、手の欄は出さない
+    HANDS.loaded.then((ok) => { if (head) head.textContent = '手'; if (!ok) { root.hidden = true; if (head) head.hidden = true; } });
   }
 }
 // パネルの「演技」のボタン（index.html の #acts。無い index.html では、出さない）: 画面ごと動かす 見せ場（ガチ恋距離・決め演技）。手の絵が 無いモデルでも 出る
@@ -5253,6 +5258,7 @@ else if (model.twin && model.twin.model && q.get('twin') !== '0') {
     busy: () => gkRun.on || SING.on || !!(HANDS && HANDS.inUse()) || !!kidCall('__busy'),   // 実験 52: チビが 手・演技の 最中も、変身しない
     setSkip: (v) => { skipDraw = v; }, anchor: document.getElementById('acts') || document.getElementById('hands'),
     onArrive: () => { lifeKick(1.6); },
+    after: HANDS ? HANDS.loaded : null,
   });
   window.__twinCtl = TWIN;
 }
@@ -5277,7 +5283,8 @@ if (q.has('sim')) {
   const hold = () => { render(n * 1000 / 60, 1e-6); requestAnimationFrame(hold); };
   requestAnimationFrame(() => { for (let i = 1; i <= n; i++) { skipDraw = i < n; step(i * 1000 / 60, 1 / 60); } hold(); });
 } else requestAnimationFrame(frame);
-window.__ready = true;
+// 確認の道具（撮影・検査）が見る合図は、手の絵までそろってから立てる（キャラの表示と操作は、それを待たずに始まっている）
+if (HANDS) HANDS.loaded.then(() => { window.__ready = true; }); else window.__ready = true;
 window.__state = () => ({ mode, expr: exprName, yaw: cur.yaw, pitch: cur.pitch, user: Object.assign({}, USER), handsShown: gkHands,   // 確認の道具（uicheck.mjs）が読む。handsShown（実験 49）: 今 手を 描くか（ひょこっ で 隠れている間は false）
   hair: { hue: HAIRC.hue, sat: HAIRC.sat, val: HAIRC.val, hi: HAIRC.hi, base: HAIRC.base, line: HAIRC.line, light: HAIRC.light },   // 髪の色（実験 27）と、絵から 測った 地の色・線とハイライトの 見分けの 明るさ
   // 生きている感の確かめ用（livecap.mjs --probe → lifestat.py）: 実際に描いた、頭の向き・目の開き・口の横曲げと、声の大きさ

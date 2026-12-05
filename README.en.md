@@ -101,9 +101,9 @@ The panel on the left has three levels. For everyday use you only need the top o
 | マイクで口パク (mic lip sync) | Moves the mouth with your voice; the shape follows the vowel. The bar on the right shows the volume. If the bar barely moves when you talk and the mouth opens too little, raise マイクの感度 (mic sensitivity) just below |
 | 口パクデモ (lip sync demo) | Shows a talking mouth without sound |
 | 表情 (expressions) | 26 including neutral. The 8 most used are on top and on the number keys 1–8; the rest are under ほかの表情 |
-| 手 (hands) | 13 gestures, grouped as both hands, left hand, right hand and no hands, plus マイクで歌う (sing with a microphone). The key written on each button works too. While singing, the space bar sets the beat |
+| 手 (hands) | 13 gestures, grouped as both hands, left hand, right hand and no hands, plus マイクで歌う (sing with a microphone). The key written on each button works too. While singing, the space bar sets the beat. Right after opening, the buttons stay dimmed while the hand artwork loads |
 | 演技 (acts) | ガチ恋距離 (close-up), ドヤ (smug), ひょこっ (peek), 大泣き (bawling), 仰天 (astonished) and 激怒 (furious). The button, or the key written on it (L, D, K, N, E, A), plays a short staged performance |
-| 変身 (transform) | ちびキャラに変身 (the O key) turns the character into its chibi form; press again to change back. In chibi form only acts and expressions are available (no hands, no microphone) |
+| 変身 (transform) | ちびキャラに変身 (the O key) turns the character into its chibi form; press again to change back. If you press it before the chibi has finished loading, the button shows 準備中… 40% (preparing) and the change happens as soon as it is ready. In chibi form only acts and expressions are available (no hands, no microphone) |
 | 背景 (background) | Light, dark, white, green (chroma key) or transparent |
 | Placement | Drag to move, scroll to resize, double-click to reset |
 | 隠す (hide) | Hides the panel (the H key toggles it). Move the mouse to get the ☰ button at the top left back |
@@ -245,6 +245,7 @@ Python is missing or too old. Install it from <https://www.python.org/downloads/
 
 ### Nothing appears, or it stays at "画像を読み込み中…" (loading images)
 
+- The first time, the artwork has to load (about 11 MB per bundled model). If the count in "画像を読み込み中… 57 / 123" keeps going up, it is still loading. On a slow connection this can take tens of seconds.
 - Check that you did not open `index.html` directly (the address would start with `file:///`). Start it with `start.bat`, `start.sh` or `python tools/serve.py`.
 - Closing the black console window stops the server. Keep it open.
 - If the line under 動かし方 says "WebGL2 が使えません" (WebGL2 is not available), your browser does not support it. Use Google Chrome or Microsoft Edge.

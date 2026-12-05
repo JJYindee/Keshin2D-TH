@@ -7,13 +7,13 @@
 //     （つぶし・伸ばしは、入れ替えの 速い 動きの 間だけ）。
 //
 // 使い方（js/avatar.js から）:
-//   const T = setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive });
+//   const T = setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive, after });   // after: これが済んでから、先読みを始める（手の絵の読み込み。無ければ、すぐ）
 //   T.toggle()・T.set(true|false)（出せないときは false）・T.locked()（チビの間・変身の途中 = 手と 演技を 出さない）・T.state()
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive }) {
+export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive, after }) {
   // 時間（秒）: 光る（タメ）→ 入れ替え（ヒュンっ）→ はずむ → 色が 戻る。URL の tw_glow=・tw_swap=・tw_pop=・tw_fade= で 試せる
   const D = { glow: 0.34, swap: 0.15, pop: 0.3, fade: 0.42 };
   for (const k of Object.keys(D)) if (q.has('tw_' + k)) D[k] = Math.max(0.02, +q.get('tw_' + k));
@@ -30,12 +30,16 @@ export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive
     for (const k of ['seed', 'hair']) if (q.has(k)) p.set(k, q.get(k));
     ifr.src = location.pathname + '?' + p.toString();
     view.after(ifr);
-    const t0 = performance.now();
+    // 読み込みが進んでいる間は、待つ（前は、30 秒で打ち切っていた。チビの絵は 10 MB ほどあり、回線の遅い所では、読み込みの途中で「読めません」になった）。
+    // あきらめるのは、絵が読めなかったとき（重ねた側のページの __loading.err）と、60 秒のあいだ 1 枚も進まなかったときだけ
+    let seenN = -1, seenT = performance.now();
     const wait = () => {
-      let ok = false;
-      try { ok = !!(ifr.contentWindow && ifr.contentWindow.__ready); } catch (e) { ok = false; }
+      let ok = false, ld = null;
+      try { ok = !!(ifr.contentWindow && ifr.contentWindow.__ready); ld = (ifr.contentWindow && ifr.contentWindow.__loading) || null; } catch (e) { ok = false; }
       if (ok) { S.ready = true; if (S.want !== null) { const w = S.want; S.want = null; if (w.now) jump(w.to); else set(w.to); } return; }
-      if (performance.now() - t0 > 30000) { S.failed = true; console.warn('ちびキャラの モデル（' + name + '）を 読み込めませんでした'); show(); return; }
+      const now = performance.now();
+      if (ld && ld.n !== seenN) { seenN = ld.n; seenT = now; S.prog = ld.total ? ld.n / ld.total : 0; show(); }
+      if ((ld && ld.err) || now - seenT > 60000) { S.failed = true; console.warn('ちびキャラの モデル（' + name + '）を 読み込めませんでした'); show(); return; }
       setTimeout(wait, 60);
     };
     wait();
@@ -117,7 +121,7 @@ export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive
     if (!btn) return;
     const on = S.chibi || (S.tr && S.tr.to) || (S.want && S.want.to);
     btn.classList.toggle('on', !!on);
-    btn.firstChild.textContent = S.failed ? 'ちびキャラ（読めません）' : S.want && !S.ready ? '準備中…' : on ? 'もとに戻る' : 'ちびキャラに変身';
+    btn.firstChild.textContent = S.failed ? 'ちびキャラ（読めません）' : S.want && !S.ready ? '準備中…' + (S.prog > 0 ? ' ' + Math.round(S.prog * 100) + '%' : '') : on ? 'もとに戻る' : 'ちびキャラに変身';
     btn.disabled = S.failed;
   }
   if (anchor && anchor.parentNode) {
@@ -136,10 +140,11 @@ export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive
   if (q.get('chibi') === '1') { make(); S.want = { to: true, now: true }; }
   else if (!q.has('sim')) {   // 読み込みの 瞬間は 画面が 一瞬 重くなるので、演技・手の 最中を 避ける: 何も していない 時間が 4 秒 続いてから（URL の tw_idle= 秒）
     const IDLE = q.has('tw_idle') ? Math.max(0, +q.get('tw_idle')) * 1000 : 4000;
-    let t0 = performance.now();
+    let t0 = performance.now(), go = !after;   // 先読みは、手の絵がそろってから（回線を取り合って、手のボタンが使えるまでを遅らせない。押されたときは、待たずに読む）
+    if (after) after.then(() => { go = true; }, () => { go = true; });
     const iv = setInterval(() => {
       if (ifr) { clearInterval(iv); return; }
-      if (busy()) t0 = performance.now();
+      if (busy() || !go) t0 = performance.now();
       else if (performance.now() - t0 >= IDLE) { clearInterval(iv); make(); }
     }, 250);
   }
