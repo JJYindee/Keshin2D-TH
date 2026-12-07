@@ -30,14 +30,14 @@ export async function setupClip(env) {
   let blobUrl = '';
   const loaded = (async () => {
     const r = await fetch(dir + '/' + encodeURIComponent(file));
-    if (!r.ok) throw new Error('動画を 読めません: ' + file + '（' + r.status + '）');
+    if (!r.ok) throw new Error('ไม่สามารถโหลดวิดีโอได้: ' + file + ' (' + r.status + ')');
     video.src = blobUrl = URL.createObjectURL(await r.blob());
     await new Promise((res, rej) => {
       video.addEventListener('loadeddata', res, { once: true });
-      video.addEventListener('error', () => rej(new Error('動画を 再生できません: ' + file)), { once: true });
+      video.addEventListener('error', () => rej(new Error('ไม่สามารถเล่นวิดีโอได้: ' + file)), { once: true });
     });
     ok = true;
-    if (!Number.isFinite(video.duration)) console.log('動画の 長さが 分かりません（' + file + '）。終わったのを 見て 飛び出します（見るコマは 30 秒まで）');
+    if (!Number.isFinite(video.duration)) console.log('ไม่ทราบความยาววิดีโอ (' + file + ') จะหยุดเมื่อเล่นจบ (สูงสุด 30 วินาที)');
   })();
   loaded.catch(() => { if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = ''; } });
   loaded.catch((e) => console.warn(e.message));   // 読めなくても 止めない（演技の ボタンが 薄いまま = 出せない）
@@ -64,8 +64,8 @@ export async function setupClip(env) {
     if (p && p.catch) p.catch(() => {
       if (g !== gen || !showing) return;
       video.muted = true;
-      console.log('動画の 音を 流せないので、音を 消して 流します（ブラウザの 決まり。ページを 1 回 クリックすると 音も 出ます）');
-      return video.play().catch((e) => { if (g !== gen) return; console.log('動画を 流せませんでした:', e && e.message); endedFlag = true; playing = false; });
+      console.log('ไม่สามารถเล่นเสียงวิดีโออัตโนมัติได้ จึงปิดเสียงไว้ (ตามนโยบายเบราว์เซอร์ คลิกที่หน้าเว็บ 1 ครั้งเพื่อเปิดเสียง)');
+      return video.play().catch((e) => { if (g !== gen) return; console.log('ไม่สามารถเล่นวิดีโอได้:', e && e.message); endedFlag = true; playing = false; });
     });
     return true;
   }

@@ -24,7 +24,7 @@ export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive
   function make() {
     if (ifr) return;
     ifr = document.createElement('iframe');
-    ifr.id = 'twin'; ifr.title = 'ちびキャラ'; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+    ifr.id = 'twin'; ifr.title = 'ตัวละครจิบิ'; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
     Object.assign(ifr.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', border: '0', pointerEvents: 'none', visibility: 'hidden', background: 'transparent', transformOrigin: '50% 100%' });
     const p = new URLSearchParams({ model: name, twin: 'child', ui: '0', bg: 'transparent', clip: '0', hands: '0' });   // 実験 52: チビは 演技と 表情だけ（手と マイクは 出さない）
     for (const k of ['seed', 'hair']) if (q.has(k)) p.set(k, q.get(k));
@@ -39,7 +39,7 @@ export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive
       if (ok) { S.ready = true; if (S.want !== null) { const w = S.want; S.want = null; if (w.now) jump(w.to); else set(w.to); } return; }
       const now = performance.now();
       if (ld && ld.n !== seenN) { seenN = ld.n; seenT = now; S.prog = ld.total ? ld.n / ld.total : 0; show(); }
-      if ((ld && ld.err) || now - seenT > 60000) { S.failed = true; console.warn('ちびキャラの モデル（' + name + '）を 読み込めませんでした'); show(); return; }
+      if ((ld && ld.err) || now - seenT > 60000) { S.failed = true; console.warn('ไม่สามารถโหลดโมเดลจิบิ (' + name + ') ได้'); show(); return; }
       setTimeout(wait, 60);
     };
     wait();
@@ -121,15 +121,15 @@ export function setupTwin({ name, q, view, feed, busy, setSkip, anchor, onArrive
     if (!btn) return;
     const on = S.chibi || (S.tr && S.tr.to) || (S.want && S.want.to);
     btn.classList.toggle('on', !!on);
-    btn.firstChild.textContent = S.failed ? 'ちびキャラ（読めません）' : S.want && !S.ready ? '準備中…' + (S.prog > 0 ? ' ' + Math.round(S.prog * 100) + '%' : '') : on ? 'もとに戻る' : 'ちびキャラに変身';
+    btn.firstChild.textContent = S.failed ? 'ตัวละครจิบิ (โหลดไม่ได้)' : S.want && !S.ready ? 'กำลังเตรียม…' + (S.prog > 0 ? ' ' + Math.round(S.prog * 100) + '%' : '') : on ? 'กลับร่างเดิม' : 'แปลงร่างเป็นจิบิ';
     btn.disabled = S.failed;
   }
   if (anchor && anchor.parentNode) {
-    const head = document.createElement('h2'); head.id = 'twinh'; head.textContent = '変身';
+    const head = document.createElement('h2'); head.id = 'twinh'; head.textContent = 'แปลงร่าง';
     const row = document.createElement('div'); row.className = 'row'; row.id = 'twinrow';
     btn = document.createElement('button'); btn.id = 'twinbtn'; btn.appendChild(document.createTextNode(''));
     const kb = document.createElement('kbd'); kb.textContent = 'O'; btn.appendChild(kb);
-    btn.title = 'キーの O でも 切り替えられます。チビの間は、演技と 表情だけ（手と マイクは 出ません）';
+    btn.title = 'กดปุ่ม O เพื่อสลับได้เช่นกัน ขณะเป็นร่างจิบิจะใช้ได้เฉพาะท่าทางและสีหน้า (ไม่มีมือและไมโครโฟน)';
     btn.addEventListener('click', () => set(!(S.chibi || (S.want && S.want.to))));
     row.appendChild(btn);
     anchor.parentNode.insertBefore(row, anchor.nextSibling); anchor.parentNode.insertBefore(head, row);

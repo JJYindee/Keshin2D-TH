@@ -23,7 +23,7 @@ export async function setupHands(env) {
   let loadedN = 0;
   const load = (src) => {
     if (!loads.has(src)) {
-      const p = new Promise((res, rej) => { const im = new Image(); im.onload = () => { loadedN++; if (env.progress) env.progress(loadedN, loads.size); res(im); }; im.onerror = () => rej(new Error('手の絵を読み込めません: ' + src)); im.src = dir + '/' + src; });
+      const p = new Promise((res, rej) => { const im = new Image(); im.onload = () => { loadedN++; if (env.progress) env.progress(loadedN, loads.size); res(im); }; im.onerror = () => rej(new Error('ไม่สามารถโหลดภาพมือได้: ' + src)); im.src = dir + '/' + src; });
       p.catch(() => {});   // 失敗は、使う所（下の texJobs・shapeJobs）で扱う
       loads.set(src, p);
     }
@@ -236,8 +236,8 @@ export async function setupHands(env) {
   const HOLDS = new Set(Object.keys(GIMMICKS).filter((n) => GIMMICKS[n].length && GIMMICKS[n].every(([, mv]) => MOVES[mv].hold)));   // 実験 47: 手を使わない 身振り（[]）を 保つ物に 数えない（前は やれやれが 入って、パネルに ボタンが 出ていなかった）
   const NOARM = { yare: 2.3 };   // やれやれ（肩をすくめる。動きは js/avatar.js の SHRUG）
   // パネルのボタンに出す名前（並ぶ順は GIMMICKS の 順を、使う手の 見出しごとに。実験 47）
-  const LABELS = { wave: '手をふる', bye: 'バイバイ', both: '両手でふる', peace: 'ピース', hai: 'はーい', peace2: '両手ピース', pata: 'わーい',
-    moji: 'もじもじ', choi: 'ちょいちょい', yare: 'やれやれ', thumb: 'いいね', wan: 'わんこの手', fheart: '指ハート' };
+  const LABELS = { wave: 'โบกมือ', bye: 'บ๊ายบาย', both: 'โบกสองมือ', peace: 'ชูสองนิ้ว', hai: 'ยกมือ', peace2: 'ชูสองนิ้วคู่', pata: 'ดีใจ',
+    moji: 'เขิน', choi: 'กวักมือ', yare: 'ส่ายหัว', thumb: 'กดไลก์', wan: 'มือสุนัข', fheart: 'มินิฮาร์ท' };
   // 実験 47b: 手の形の 絵は、MOVES で 使う形だけを 読む（前は 外した ジェスチャーの 形も 全部 読んでいた = 左右で 40 枚。今は 16 枚）。
   // 1 枚 読めなくても 止めない（その形を 使う ボタンが usable で 出なくなるだけ。前は 1 枚 欠けると 画面ごと 起動しなかった）
   {

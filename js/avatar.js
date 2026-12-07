@@ -27,158 +27,108 @@ const DEG = Math.PI / 180;
 // ---- パラメータ ------------------------------------------------------------
 // R / L は PSD の名前どおり「キャラクターから見て」。R が画面の左側に映る
 const PARAMS = [
-  { key: 'yaw', label: '顔の左右', min: -30, max: 30, def: 0, k: 9 },
-  { key: 'pitch', label: '顔の上下', min: -25, max: 25, def: 0, k: 9 },
-  { key: 'roll', label: '顔のかしげ', min: -45, max: 45, def: 0, k: 9 },   // ±25 が「かしげの上限」（tune.rollMax）。手で動かすときは、それより外まで動かせる
-  { key: 'bodyX', label: '体の左右', min: -1, max: 1, def: 0, k: 5 },
-  { key: 'eyeR', label: '右目（画面左）', min: 0, max: 1.2, def: 1, k: 45 },
-  { key: 'eyeL', label: '左目（画面右）', min: 0, max: 1.2, def: 1, k: 45 },
-  { key: 'eyeSmile', label: '笑い目', min: 0, max: 1, def: 0, k: 18 },
-  // 実験 34: 下まぶたの細め目（笑うと 頬に押されて 下まぶたが上がる。左右別・0〜1。0 で前と同じ）。キーの形の目（model.json の keyEye）で効く。形は tune の sqLift・sqCurve・sqUpper
-  { key: 'squintR', label: '下まぶたの細め 右目（画面左）', min: 0, max: 1, def: 0, k: 18 },
-  { key: 'squintL', label: '下まぶたの細め 左目（画面右）', min: 0, max: 1, def: 0, k: 18 },
-  { key: 'gazeX', label: '視線 左右', min: -1, max: 1, def: 0, k: 24 },
-  { key: 'gazeY', label: '視線 上下', min: -1, max: 1, def: 0, k: 24 },
-  { key: 'browY', label: '眉の上下', min: -1, max: 1, def: 0, k: 16 },
-  { key: 'browAngle', label: '眉の角度', min: -1, max: 1, def: 0, k: 16 },
-  { key: 'browShow', label: '眉を髪の上に', min: 0, max: 1, def: 0, k: 12 },
-  // キーの形で動く目（model.json の keyEye）・顔の全部を動かす表情で使う値（無いモデルでは、眉の形とほほの赤み・瞳の大きさだけ効く）
-  { key: 'eyeTilt', label: '目の傾き（困り − / にらみ +）', min: -1, max: 1, def: 0, k: 18 },
-  { key: 'eyeJito', label: 'ジト目', min: 0, max: 1, def: 0, k: 18 },
-  { key: 'eyeShut', label: 'ぎゅっと閉じる', min: 0, max: 1, def: 0, k: 18 },
-  { key: 'irisSize', label: '瞳の大きさ', min: -1, max: 1, def: 0, k: 18 },
-  { key: 'cheek', label: 'ほほの赤み', min: 0, max: 1, def: 0, k: 10 },
-  { key: 'browForm', label: '眉の形（山なり +）', min: -1, max: 1, def: 0, k: 16 },
-  { key: 'mouthOpen', label: '口の開き', min: 0, max: 1, def: 0, k: 32 },
-  { key: 'mouthForm', label: '口の形', min: -1, max: 1, def: 0, k: 16 },
-  { key: 'mouthWidth', label: '口の幅', min: 0.4, max: 1.3, def: 1, k: 20 },
-  // 口の形 2（model.json の mouthVector.style が 2 のモデルで効く）
-  { key: 'mouthRound', label: '口のすぼめ', min: 0, max: 1, def: 0, k: 22 },
-  { key: 'mouthTeeth', label: '歯を見せる', min: 0, max: 1, def: 0, k: 22 },
-  { key: 'mouthWave', label: '口の線の波', min: 0, max: 1, def: 0, k: 14 },
-  { key: 'mouthFang', label: '八重歯', min: 0, max: 1, def: 0, k: 14 },          // 開いた口の、上の線から下がる小さな牙（画面右側）
-  { key: 'mouthTongue', label: '舌を出す', min: 0, max: 1, def: 0, k: 14 },      // 閉じた口の線の下に、舌の先を出す（てへ）
-  { key: 'mouthY', label: '口の上下の位置', min: -1, max: 1, def: 0, k: 22 },
-  { key: 'mouthTop', label: '口の上の線の反り', min: -1, max: 1, def: 0, k: 22 },
-  { key: 'mouthPoint', label: '口の下のとがり', min: 0, max: 1, def: 0, k: 22 },
-  { key: 'mouthLift', label: '口の開く向き（上へ）', min: 0, max: 1, def: 0.15, k: 22 },
-  // 口を、片側へ寄せて傾ける（寄せた側の口角が上がる。キーの形の口 = model.json の keyMouth のあるモデルで効く）
-  { key: 'mouthSkew', label: '口の横曲げ（− 画面左 / + 画面右）', min: -1, max: 1, def: 0, k: 14 },
+  { key: 'yaw', label: 'หันหน้า ซ้าย-ขวา', min: -30, max: 30, def: 0, k: 9 },
+  { key: 'pitch', label: 'ก้ม-เงยหน้า', min: -25, max: 25, def: 0, k: 9 },
+  { key: 'roll', label: 'เอียงคอ', min: -45, max: 45, def: 0, k: 9 },
+  { key: 'bodyX', label: 'ขยับตัว ซ้าย-ขวา', min: -1, max: 1, def: 0, k: 5 },
+  { key: 'eyeR', label: 'ตาขวา (ซ้ายจอ)', min: 0, max: 1.2, def: 1, k: 45 },
+  { key: 'eyeL', label: 'ตาซ้าย (ขวาจอ)', min: 0, max: 1.2, def: 1, k: 45 },
+  { key: 'eyeSmile', label: 'ตายิ้ม', min: 0, max: 1, def: 0, k: 18 },
+  { key: 'squintR', label: 'หรี่เปลือกตาล่าง ขวา (ซ้ายจอ)', min: 0, max: 1, def: 0, k: 18 },
+  { key: 'squintL', label: 'หรี่เปลือกตาล่าง ซ้าย (ขวาจอ)', min: 0, max: 1, def: 0, k: 18 },
+  { key: 'gazeX', label: 'สายตา ซ้าย-ขวา', min: -1, max: 1, def: 0, k: 24 },
+  { key: 'gazeY', label: 'สายตา ขึ้น-ลง', min: -1, max: 1, def: 0, k: 24 },
+  { key: 'browY', label: 'คิ้ว ขึ้น-ลง', min: -1, max: 1, def: 0, k: 16 },
+  { key: 'browAngle', label: 'มุมคิ้ว', min: -1, max: 1, def: 0, k: 16 },
+  { key: 'browShow', label: 'แสดงคิ้วทับผม', min: 0, max: 1, def: 0, k: 12 },
+  { key: 'eyeTilt', label: 'ความเอียงตา (เศร้า − / ดุ +)', min: -1, max: 1, def: 0, k: 18 },
+  { key: 'eyeJito', label: 'ตามองแรง (Jito)', min: 0, max: 1, def: 0, k: 18 },
+  { key: 'eyeShut', label: 'หลับตาปี๋', min: 0, max: 1, def: 0, k: 18 },
+  { key: 'irisSize', label: 'ขนาดม่านตา', min: -1, max: 1, def: 0, k: 18 },
+  { key: 'cheek', label: 'แก้มแดง', min: 0, max: 1, def: 0, k: 10 },
+  { key: 'browForm', label: 'ทรงคิ้ว (โค้งขึ้น +)', min: -1, max: 1, def: 0, k: 16 },
+  { key: 'mouthOpen', label: 'การอ้าปาก', min: 0, max: 1, def: 0, k: 32 },
+  { key: 'mouthForm', label: 'รูปปาก', min: -1, max: 1, def: 0, k: 16 },
+  { key: 'mouthWidth', label: 'ความกว้างปาก', min: 0.4, max: 1.3, def: 1, k: 20 },
+  { key: 'mouthRound', label: 'ห่อปาก', min: 0, max: 1, def: 0, k: 22 },
+  { key: 'mouthTeeth', label: 'เห็นฟัน', min: 0, max: 1, def: 0, k: 22 },
+  { key: 'mouthWave', label: 'เส้นปากหยัก', min: 0, max: 1, def: 0, k: 14 },
+  { key: 'mouthFang', label: 'เขี้ยวเล็ก', min: 0, max: 1, def: 0, k: 14 },
+  { key: 'mouthTongue', label: 'แลบลิ้น', min: 0, max: 1, def: 0, k: 14 },
+  { key: 'mouthY', label: 'ตำแหน่งปาก ขึ้น-ลง', min: -1, max: 1, def: 0, k: 22 },
+  { key: 'mouthTop', label: 'ความโค้งริมฝีปากบน', min: -1, max: 1, def: 0, k: 22 },
+  { key: 'mouthPoint', label: 'ความแหลมปากล่าง', min: 0, max: 1, def: 0, k: 22 },
+  { key: 'mouthLift', label: 'ทิศทางอ้าปาก (ขึ้นบน)', min: 0, max: 1, def: 0.15, k: 22 },
+  { key: 'mouthSkew', label: 'เบี้ยวปากข้าง (− ซ้ายจอ / + ขวาจอ)', min: -1, max: 1, def: 0, k: 14 },
 ];
 const TUNE = [
-  // 可動域。スライダーやマウス・カメラをいっぱいに振ったとき、実際に何度まで回すか。
-  // 左右 41°・上 13°・下 30°まで振ると崩れるので、9 方向のボタンで見ながら決めた値を既定にしている。
-  // モデルごとの値は model.json の tune で置き換える
-  { key: 'yawMax', label: '左右の上限(°)', min: 5, max: 33, def: 20, step: 0.5 },
-  { key: 'upMax', label: '上向きの上限(°)', min: 0, max: 16, def: 5, step: 0.5 },
-  { key: 'downMax', label: '下向きの上限(°)', min: 0, max: 31, def: 5, step: 0.5 },
-  { key: 'rollMax', label: 'かしげの上限(°)', min: 0, max: 25, def: 18, step: 0.5 },
-  { key: 'depth', label: '顔の奥行き', min: 0.5, max: 1.3, def: 1 },
-  { key: 'sway', label: '髪の揺れやすさ', min: 0, max: 2.5, def: 1.5 },
-  // 横を向いたとき、鼻と口を「立体の上にある物」らしく動かす強さ（0 で前と同じ。位置を余分にずらし、奥の側を詰めて手前の側を伸ばす）
-  { key: 'solid', label: '鼻と口の立体感', min: 0, max: 2, def: 1 },
-  // 上下を向いたとき、鼻と口を、目と同じ奥行きで動かす（0 で前と同じ = 鼻と口だけ、目より大きく上下に滑る）。
-  // 上下の上限を大きくしたモデル（上 16°・下 28°など）で、斜めを向くと鼻が奥の目や口にぶつかるのを防ぐ。makeGroup の opt.fit
-  { key: 'faceFit', label: '上下の向きで、鼻と口を目と一緒に動かす', min: 0, max: 1, def: 0 },
-  // 横を向いたとき、口の左右の伸び縮みを、顔の丸みのぶんだけにする（0 で前と同じ = 手前の側を大きく伸ばし、奥の側を大きく詰める）。
-  // 左右の上限を大きくしたモデル（30°など）で、口の底が向いた側へ突き出て、あごがしゃくれたように見えるのを防ぐ。makeGroup の opt.round
-  { key: 'mouthFit', label: '横向きで、口の形を左右に崩さない', min: 0, max: 1, def: 0 },
-  // 下を向いたとき、口を小さくする（上から見下ろすぶん。0 で前と同じ）。大きさ = 1 − この値 × sin(下向きの角度)。makeGroup の opt.mouthPitch
-  { key: 'mouthDownSize', label: '下向きで、口を小さくする', min: 0, max: 3, def: 0 },
-  // 上下を向いたとき、口を顔の丸みに沿って曲げる（0 で前と同じ）。下向きで口角が上がり（∪ が強まる）、上向きで口角が下がる
-  { key: 'mouthPitchBend', label: '上下の向きで、口を顔の丸みに沿って曲げる', min: 0, max: 2, def: 0 },
-  // 横を向いたとき、目と眉を、あご先と同じだけ動かす（0 で前と同じ = 目が、あご・口・鼻より遅れて、顔の下半分が前へ突き出て見える）。
-  // ねらい: 左右いっぱいでも、あご先が、両目のまん中の真下にある。makeGroup の opt.xz
-  { key: 'eyeFit', label: '横向きで、目と眉を、あご先に合わせて動かす', min: 0, max: 1.3, def: 0 },
-  // 斜めを向いたとき、顔の中心線を傾ける（0 で前と同じ = 上下を向いても、左右の位置が変わらない）。
-  // 下を向くと目が先へ、上を向くとあご先が先へ出る（頭を、立体として回したときの動き）。あご先の高さを支点に、頭の全体（髪・帽子も）を横へずらす。tiltT
-  { key: 'headTilt', label: '斜めで、顔の中心線を傾ける', min: 0, max: 1.6, def: 0 },
-  // 下を向いたとき、ほほの輪郭を、目と一緒に下げる（0 で前と同じ = 輪郭のいちばん広い所は動かず、目だけが、あごへ向かって細くなる所まで滑り下りる。
-  // 目の大きいキャラでは、白目の外の端が、輪郭の外へ出る）。斜め下では、奥のほほの輪郭を、向きに応じて、さらに下げて、少しふくらませる
-  // （奥の輪郭は、頭の横ではなく、ほほの前の面でできる）。あご先と、頭のてっぺんは、動かさない。surfMap の Z0D2
-  { key: 'faceDown', label: '下向きで、ほほの輪郭を、目と一緒に下げる', min: 0, max: 1.5, def: 0 },
-  // 振り向いたとき、髪が取り残されて流れる強さ（0 で前と同じ。前の髪と後ろ髪は逆向きに流れる）
-  { key: 'turn', label: '振り向きの髪の流れ', min: 0, max: 2, def: 1 },
-  // 動きの味付け（どれも 0 で前と同じ）
-  { key: 'strand', label: '髪の房ごとのばらつき', min: 0, max: 2, def: 1 },       // 左右の横髪・後ろ髪の左右が、少しずつ違う速さ・大きさで揺れる
-  // 毛束ごとに分けた髪（model.json の hairLocks）のふわふわ感。毛先の束ごとの遅れ・左右へ伝わる遅れ・上下に弾んだときの広がり・待機中のそよぎ（0 で、髪の全体が 1 つのしなりで動く）
-  { key: 'fluff', label: '毛束のふわふわ', min: 0, max: 2.5, def: 1 },
-  { key: 'exprLive', label: '表情の切り替わりのはずみ', min: 0, max: 2, def: 1 },  // 目 → まゆ → 口角の順に、少し行きすぎてから落ち着く
-  { key: 'link', label: 'まゆ・下まぶたの連動', min: 0, max: 2, def: 1 },          // 視線・まばたき・口に、まゆと下まぶたがついて動く
-  // まゆが、目の開きについて「はずんで」動く（ねらい: 目を閉じると下がり、見開くと上がる。ばねで行きすぎて戻る）。0 で前と同じ（遅れずについていくだけ）
-  { key: 'browBounce', label: 'まゆのはずみ（目の開きについて）', min: 0, max: 2, def: 0 },
-  { key: 'bodyMove', label: '体の動き（呼吸・遅れ・ひねり）', min: 0, max: 2, def: 1 },
-  // 体のひねり（0 で前と同じ）: 顔を向けた側へ、体も少し向く（− で、逆へ）。体を回す角度 = 顔の左右の角度 × この値。止めた絵（左右いっぱい・斜め・かしげ）で、1.0 まで、崩れないことを見た
-  { key: 'bodyTwist', label: '体のひねり（顔の向きに、体も少し向く。− で逆向き）', min: -1, max: 1, def: 0 },
-  // 体が、顔の向きについていく速さ（ばねの速さ。Hz）。大きいほど、顔との時間の ずれが小さい（1.3 で 約 0.17 秒、2 で 0.11 秒、3 で 0.07 秒、5 で 0.04 秒おくれる）
-  { key: 'bodyTwistSpeed', label: '　ひねりの速さ（大きいほど、顔とほぼ同時に向く）', min: 0.8, max: 6, def: 1.3 },
-  // 肩の「受け」（0 で前と同じ）: 体の上下・かしげ・うなずきに、左右の肩が 別々に、少し遅れて ついていく（体の全部が 1 つの塊として動くのを、やわらげる）
-  // 実験 18-1: マウスで 顔を向けるときの、動きの質（0 で前と同じ = 目標へ まっすぐ・動き出しが いちばん速い 追いかけ）
-  { key: 'gazeAmp', label: '瞳の動く幅（1 = 前と同じ）', min: 0.5, max: 2.5, def: 1 },
-  { key: 'gazeLife', label: '瞳が 自分で動く量（0 = 前と同じ。視線の小さな動きが 大きく・こまめに）', min: 0, max: 2, def: 0 },
-  { key: 'mouthTalk', label: '口パクの整理（0 = 前と同じ。「う」を点にしない・丸い口を傾けない）', min: 0, max: 1, def: 0 },
-  { key: 'turnQ', label: '首振りの質（大きく振ると 弧を通る・動き出しは なだらか・止まりぎわが 締まる）', min: 0, max: 2, def: 0 },
-  // 実験 18-5: 表情を切り替えた瞬間は、見せる物を 1 つに（0 で前と同じ）。切り替えの直前に 始まっていた よそ見・視線の小さな動きを やめて、こちらを見て 表情を見せる
-  { key: 'stage', label: '表情を替えた瞬間は、こちらを見る（よそ見・視線の小さな動きを 少しの間 止める）', min: 0, max: 1, def: 0 },
-  // 実験 18-3: 口を開けると、あごが 少し 下がる（0 で前と同じ = 口の絵だけが 開く）。顔の輪郭の 口より下だけを 下へ のばす。口の位置は 動かさない
-  { key: 'jaw', label: '口を開けると、あごが 少し下がる', min: 0, max: 2, def: 0 },
-  { key: 'shoulder', label: '肩の受け（跳ね・かしげ・うなずきに、肩が少し遅れてついていく）', min: 0, max: 2, def: 0 },
-  { key: 'lash', label: 'まつげの張り出し（横向きで、奥の目尻のまつげが輪郭の外へ出る）', min: 0, max: 1.5, def: 0 },   // 0 で無し（まつげも目と一緒に縮む）
-  // 生きている感（どれも 0 で前と同じ）。選んだ表情・向きの上に、いつも掛かっている小さな動き。声と時間から決める（下の「生きている感」の章）
-  { key: 'life', label: '生きている感（全体の強さ）', min: 0, max: 2, def: 0 },
-  { key: 'lifeEye', label: '　目: 開きのゆらぎ・細める・左右の差', min: 0, max: 2, def: 1 },
-  { key: 'lifeHead', label: '　頭: 話しながらうなずく・かしげる', min: 0, max: 2, def: 1 },
-  { key: 'lifeMouth', label: '　口: 話しながら片側へ曲げる', min: 0, max: 2, def: 1 },
-  { key: 'lifeBody', label: '　体: 跳ねる・沈む（話しはじめ・表情の切り替え）', min: 0, max: 2, def: 1 },
-  // カートゥーン度（0 で前と同じ）。生きている感の上に、瞬間だけの誇張を足す: タメ（先に沈む）・伸び縮み・目や口が一瞬大きくなる・震え・漫符
-  { key: 'toon', label: 'カートゥーン度（表情を切り替えた瞬間の、タメ・伸び縮み・誇張）', min: 0, max: 2, def: 0 },
-  { key: 'toonFx', label: '　漫符（汗・怒りマーク・！？・きらきら）', min: 0, max: 2, def: 1 },
-  // 実験 33: 見え方の口パク（マイクのとき。0 で前と同じ）。母音を当てるより、見ている人が自然に見える口に: 1 拍に 1 つの形・話す人の声に 自動で 慣れる（声を覚えさせなくてよい）・
-  // 同じ形が 続きすぎない。js/liplook.js。見えない値は URL の ll_adapt=・ll_lag=・ll_depth=・ll_gap=・ll_fillGap=・ll_seed=・ll_ns=0（Chrome の 雑音消しを 切る）
-  { key: 'lipLook', label: '見え方の口パク（マイク。0 = 前と同じ。1 = 1 拍に 1 つの形・声に 自動で 慣れる）', min: 0, max: 1, def: 0, step: 1 },
-  { key: 'llVary', label: '　形の変わりやすさ（同じ形を 続けにくく）', min: 0, max: 1, def: 0 },   // 実験 33b: 作者が 選んだ 2 番 = 無理に替えない（0）
-  { key: 'llPrior', label: '　形の割合を ふだんの日本語に 寄せる（多すぎる形を 控える）', min: 0, max: 1, def: 0 },
-  { key: 'llStrong', label: '　強い拍は 大きい形（あ・お）、弱い拍は 小さい形（い・う）に', min: 0, max: 1, def: 0.3 },
-  // 実験 33b: 形の移り変わりに かける 秒（0 = すぐ替わる）。作者: 「口を大きく開ける部分の変化が自然に感じない」
-  { key: 'llSmooth', label: '　形の移り変わりの なめらかさ（秒。0 = すぐ替わる）', min: 0, max: 0.2, def: 0.06, step: 0.01 },   // 2 番 = 0.06 秒
-  // 実験 33d: 口の開きの 反応の速さ（0 = 前と同じ）。作者: 4 段の ずれから「2 番（口が 声より 0.05 秒 遅れ）が 一番 自然」→ 今の 0.10 秒を 縮める。
-  // 10 ミリ秒ごとの 声の大きさで、速く 追う（口の開きに だけ 使う。生きている感・差し替えの口が 読む 声の大きさは 前のまま）
-  { key: 'llFast', label: '　口の反応の速さ（0 = 前と同じ。声と口の ずれを 縮める）', min: 0, max: 1, def: 1 },
-  // 実験 33e（ためし。0 = 今と同じ）: 作者: 「口を開くタイミングが前のめり（口の開閉の方が声より早く感じる）」
-  { key: 'llDelay', label: '　口を 少し 遅らせる（秒）', min: 0, max: 0.1, def: 0, step: 0.005 },   // 1 = 見比べの動画で 口の遅れ 0.095 → 0.06 秒
-  // 実験 33b: マイクの口パクの 口の開き（1 = 前と同じ。見え方の口パクを 切っていても 効く）。作者: 「『あ』の口とか 大きく開きすぎに 感じる」
-  { key: 'llOpen', label: '口パクの 口の開き（マイク。1 = 前と同じ。小さくすると「あ」なども 控えめに）', min: 0.5, max: 1, def: 1 },
-  // 実験 34: 下まぶたの細め目の 形（「手で動かす」の 下まぶたの細め 右目・左目 が 0 なら、どれも効かない = 前と同じ）。値は 見比べで 決める（仮）
-  { key: 'sqLift', label: '細め目: 下まぶたの上がる量（細め 1 で、目の開きの 何割）', min: 0, max: 0.7, def: 0.42 },
-  { key: 'sqCurve', label: '　細め目: まん中ほど 多く上げる（下まぶたの線が まっすぐに近づく）', min: 0, max: 1.5, def: 0.6 },
-  { key: 'sqUpper', label: '　細め目: 上まぶたも 少し下げる（細め 1 で、目の開きの 何割。0 = 下まぶただけ）', min: 0, max: 0.3, def: 0 },
-  // 実験 34c: 生きている感が ほほえむとき（話し終わりの にこっ・ほほえみの句・楽しそうな目）、下まぶたも 細める（0 で前と同じ。1 = 作者が 選んだ 0.3）
-  { key: 'lifeSquint', label: '細め目: ほほえむとき、下まぶたも 細める（0 = 前と同じ。1 = 細め 0.3）', min: 0, max: 2, def: 0 },
-  // 実験 34d: ほほえむときの 細め目の 左右の差（どれも 0 で 左右同じ）
-  { key: 'sqAsym', label: '　細め目の 左右の差: 片目を 少し強く（口を曲げた側。0 = 左右同じ）', min: 0, max: 1, def: 0 },
-  { key: 'sqLag', label: '　細め目の 左右の差: もう片方が 少し遅れる（秒）', min: 0, max: 0.3, def: 0, step: 0.01 },
-  { key: 'sqWob', label: '　細め目の 左右の差: 左右 別々に ゆっくり揺らぐ', min: 0, max: 1, def: 0 },
-  // 実験 36: 上を見ると 下まぶたも 少し上がる（0 で前と同じ。1 = いちばん上を見て 細め 0.25）
-  { key: 'sqGaze', label: '細め目: 上を見ると、下まぶたも 少し上がる（0 = 前と同じ）', min: 0, max: 2, def: 0 },
-  // 実験 37: 黙っている間、ときどき 口元が 動く（きゅっと結ぶ・ゆるめる・もにょっ。0 で前と同じ。1 = 選んだ量）
-  { key: 'idleMouth', label: '黙っている間の 口元（きゅっと・ゆるめる・もにょっ。0 = 前と同じ）', min: 0, max: 2, def: 0 },
-  // 実験 38: 瞳の立体感（瞳の中の凹凸）。目線で 瞳が 動いた 画素の 割合で、瞳孔の かたまりを 遅らせ（奥）、光（クリーム色の丸と 点）を 先へ（手前）。
-  // どちらも 0 で 前と同じ（瞳ベース 1 枚を 描く）。絵（瞳3D地・瞳3D光。ref/iris3d_split.py --export）が 無い モデルでは 効かない。チワは 作者が 選んだ 0.15・0.25
-  { key: 'iris3dIn', label: '瞳の立体感: 目線で 瞳孔が 少し遅れる（動いた量の割合。0 = 前と同じ）', min: 0, max: 0.6, def: 0, step: 0.01 },
-  { key: 'iris3dHl', label: '　瞳の立体感: 目線で 光が 少し先へ進む（動いた量の割合）', min: 0, max: 0.8, def: 0, step: 0.01 },
-  { key: 'iris3dUp', label: '　上を見たときの 光の控え（0 = そのまま・1 = 上目でも光が隠れない量）', min: 0, max: 1.5, def: 0, step: 0.05 },
-  { key: 'iris3dFade', label: '　演技・手の始まりの 戻り時間（秒。0 = すぐ戻る）', min: 0, max: 0.8, def: 0, step: 0.02 },
-  // 実験 39: 手のギミックの手が、体（ひねり・はずみ・かしげ・呼吸・肩の受け）と 顔（マイクなど、顔に付ける手だけ）に ついていく（0 で前と同じ = 画面に 貼りついたまま）
-  { key: 'handFollow', label: '手が 体と顔に ついていく（0 = 前と同じ = 画面に 貼りついたまま）', min: 0, max: 1, def: 0, step: 0.05 },
+  { key: 'yawMax', label: 'ขีดจำกัดหันซ้าย-ขวา (°)', min: 5, max: 33, def: 20, step: 0.5 },
+  { key: 'upMax', label: 'ขีดจำกัดเงยหน้า (°)', min: 0, max: 16, def: 5, step: 0.5 },
+  { key: 'downMax', label: 'ขีดจำกัดก้มหน้า (°)', min: 0, max: 31, def: 5, step: 0.5 },
+  { key: 'rollMax', label: 'ขีดจำกัดเอียงคอ (°)', min: 0, max: 25, def: 18, step: 0.5 },
+  { key: 'depth', label: 'ความลึกใบหน้า', min: 0.5, max: 1.3, def: 1 },
+  { key: 'sway', label: 'ความพลิ้วของผม', min: 0, max: 2.5, def: 1.5 },
+  { key: 'solid', label: 'มิติจมูกและปาก', min: 0, max: 2, def: 1 },
+  { key: 'faceFit', label: 'ขยับจมูก-ปากตามตาเมื่อก้มเงย', min: 0, max: 1, def: 0 },
+  { key: 'mouthFit', label: 'คงรูปปากไม่ให้เบี้ยวเมื่อหันข้าง', min: 0, max: 1, def: 0 },
+  { key: 'mouthDownSize', label: 'ย่อปากให้เล็กลงเมื่อก้มหน้า', min: 0, max: 3, def: 0 },
+  { key: 'mouthPitchBend', label: 'โค้งปากตามความมนใบหน้าเมื่อก้มเงย', min: 0, max: 2, def: 0 },
+  { key: 'eyeFit', label: 'ขยับตาและคิ้วตามปลายคางเมื่อหันข้าง', min: 0, max: 1.3, def: 0 },
+  { key: 'headTilt', label: 'เอียงแกนกลางใบหน้าเมื่อหันเฉียง', min: 0, max: 1.6, def: 0 },
+  { key: 'faceDown', label: 'ลดขอบแก้มตามตาเมื่อก้มหน้า', min: 0, max: 1.5, def: 0 },
+  { key: 'turn', label: 'การสะบัดของผมเมื่อหันหน้า', min: 0, max: 2, def: 1 },
+  { key: 'strand', label: 'ความต่างการแกว่งของแต่ละช่อผม', min: 0, max: 2, def: 1 },
+  { key: 'fluff', label: 'ความฟูพลิ้วของช่อผม', min: 0, max: 2.5, def: 1 },
+  { key: 'exprLive', label: 'ความเด้งตอนเปลี่ยนสีหน้า', min: 0, max: 2, def: 1 },
+  { key: 'link', label: 'เชื่อมโยงคิ้วและเปลือกตาล่าง', min: 0, max: 2, def: 1 },
+  { key: 'browBounce', label: 'คิ้วเด้งตามการลืมตา', min: 0, max: 2, def: 0 },
+  { key: 'bodyMove', label: 'การขยับตัว (หายใจ・ดีเลย์・บิดตัว)', min: 0, max: 2, def: 1 },
+  { key: 'bodyTwist', label: 'การบิดตัวตามหน้า (− ตรงข้าม)', min: -1, max: 1, def: 0 },
+  { key: 'bodyTwistSpeed', label: '　ความเร็วบิดตัว (มาก = ตามทันหน้า)', min: 0.8, max: 6, def: 1.3 },
+  { key: 'gazeAmp', label: 'ระยะการกรอกตา (1 = ปกติ)', min: 0.5, max: 2.5, def: 1 },
+  { key: 'gazeLife', label: 'การขยับสายตาอัตโนมัติ (0 = ปกติ)', min: 0, max: 2, def: 0 },
+  { key: 'mouthTalk', label: 'จัดระเบียบการขยับปาก (0 = ปกติ)', min: 0, max: 1, def: 0 },
+  { key: 'turnQ', label: 'ความนุ่มนวลการหันคอ', min: 0, max: 2, def: 0 },
+  { key: 'stage', label: 'มองกล้องทันทีเมื่อเปลี่ยนสีหน้า', min: 0, max: 1, def: 0 },
+  { key: 'jaw', label: 'ขยับคางลงเล็กน้อยเมื่ออ้าปาก', min: 0, max: 2, def: 0 },
+  { key: 'shoulder', label: 'ไหล่ขยับตามแรงกระเพื่อมและเอียงหัว', min: 0, max: 2, def: 0 },
+  { key: 'lash', label: 'ขนตายื่นเลยขอบหน้าเมื่อหันข้าง', min: 0, max: 1.5, def: 0 },
+  { key: 'life', label: 'ความมีชีวิตชีวา (รวม)', min: 0, max: 2, def: 0 },
+  { key: 'lifeEye', label: '　ตา: กระเพื่อม・หรี่・ต่างซ้ายขวา', min: 0, max: 2, def: 1 },
+  { key: 'lifeHead', label: '　หัว: พยักหน้าและเอียงระหว่างพูด', min: 0, max: 2, def: 1 },
+  { key: 'lifeMouth', label: '　ปาก: เบี้ยวข้างเล็กน้อยระหว่างพูด', min: 0, max: 2, def: 1 },
+  { key: 'lifeBody', label: '　ตัว: เด้ง/ยุบเมื่อเริ่มพูดหรือเปลี่ยนสีหน้า', min: 0, max: 2, def: 1 },
+  { key: 'toon', label: 'ระดับการ์ตูน (เด้ง・ยืดหด・โอเวอร์แอค)', min: 0, max: 2, def: 0 },
+  { key: 'toonFx', label: '　สัญลักษณ์การ์ตูน (เหงื่อ・เส้นโกรธ・!?・วิ้ง)', min: 0, max: 2, def: 1 },
+  { key: 'lipLook', label: 'ลิปซิงก์แบบดูเป็นธรรมชาติ (0 = เดิม, 1 = อัตโนมัติ)', min: 0, max: 1, def: 0, step: 1 },
+  { key: 'llVary', label: '　ความถี่เปลี่ยนรูปปาก', min: 0, max: 1, def: 0 },
+  { key: 'llPrior', label: '　ปรับสัดส่วนรูปปากให้สมดุล', min: 0, max: 1, def: 0 },
+  { key: 'llStrong', label: '　เสียงดังใช้ปากกว้าง เสียงเบาใช้ปากเล็ก', min: 0, max: 1, def: 0.3 },
+  { key: 'llSmooth', label: '　ความลื่นไหลการเปลี่ยนรูปปาก (วินาที)', min: 0, max: 0.2, def: 0.06, step: 0.01 },
+  { key: 'llFast', label: '　ความไวการตอบสนองปาก (0 = เดิม)', min: 0, max: 1, def: 1 },
+  { key: 'llDelay', label: '　หน่วงเวลาปากเล็กน้อย (วินาที)', min: 0, max: 0.1, def: 0, step: 0.005 },
+  { key: 'llOpen', label: 'ขนาดอ้าปากของไมค์ (1 = เดิม)', min: 0.5, max: 1, def: 1 },
+  { key: 'sqLift', label: 'หรี่ตา: ระยะยกเปลือกตาล่าง', min: 0, max: 0.7, def: 0.42 },
+  { key: 'sqCurve', label: '　หรี่ตา: โค้งตรงกลางมากขึ้น', min: 0, max: 1.5, def: 0.6 },
+  { key: 'sqUpper', label: '　หรี่ตา: ลดเปลือกตาบนลงด้วย', min: 0, max: 0.3, def: 0 },
+  { key: 'lifeSquint', label: 'หรี่ตา: ยิ้มแล้วหรี่เปลือกตาล่างตาม', min: 0, max: 2, def: 0 },
+  { key: 'sqAsym', label: '　หรี่ตาซ้ายขวาต่างกัน: ข้างเดียวแรงขึ้น', min: 0, max: 1, def: 0 },
+  { key: 'sqLag', label: '　หรี่ตาซ้ายขวาต่างกัน: อีกข้างดีเลย์ (วินาที)', min: 0, max: 0.3, def: 0, step: 0.01 },
+  { key: 'sqWob', label: '　หรี่ตาซ้ายขวาต่างกัน: สั่นช้าๆ แยกข้าง', min: 0, max: 1, def: 0 },
+  { key: 'sqGaze', label: 'หรี่ตา: มองขึ้นแล้วเปลือกตาล่างยกตาม', min: 0, max: 2, def: 0 },
+  { key: 'idleMouth', label: 'ขยับปากเล็กน้อยตอนเงียบ (0 = ปิด)', min: 0, max: 2, def: 0 },
+  { key: 'iris3dIn', label: 'มิติม่านตา: รูม่านตาตามสายตาช้าลง', min: 0, max: 0.6, def: 0, step: 0.01 },
+  { key: 'iris3dHl', label: '　มิติม่านตา: ไฮไลท์นำสายตาไปก่อน', min: 0, max: 0.8, def: 0, step: 0.01 },
+  { key: 'iris3dUp', label: '　ลดไฮไลท์เมื่อมองขึ้น', min: 0, max: 1.5, def: 0, step: 0.05 },
+  { key: 'iris3dFade', label: '　เวลาคืนค่าตอนเริ่มท่าทาง (วินาที)', min: 0, max: 0.8, def: 0, step: 0.02 },
+  { key: 'handFollow', label: 'มือขยับตามตัวและใบหน้า (0 = คงที่)', min: 0, max: 1, def: 0, step: 0.05 },
 ];
-// 瞳の動き。まばたきのあとのぷるん・うるみ（ゆらめき）・視線のはずみの強さ（0 で無し、1 が標準）
 const EYE_TUNE = [
-  { key: 'puru', label: '瞳のぷるん', min: 0, max: 2, def: 1 },
-  { key: 'lens', label: '瞳の中のふくらみ', min: 0, max: 2, def: 1 },
-  { key: 'shimmer', label: '瞳のうるみ', min: 0, max: 2, def: 1 },
-  { key: 'gazeBounce', label: '視線のはずみ', min: 0, max: 2, def: 1 },
-  // 実験 35: まばたきで、瞳が まぶたに 押されて つぶれる（0 で 無し = 前と同じ）。形は SQSH（URL の sqsh_a=・sqsh_b=・sqsh_p=）
-  { key: 'lidSquash', label: '瞳のつぶれ（まばたきで まぶたに 押される。0 = 無し）', min: 0, max: 2, def: 0 },
+  { key: 'puru', label: 'ความเด้งของม่านตา', min: 0, max: 2, def: 1 },
+  { key: 'lens', label: 'ความนูนในม่านตา', min: 0, max: 2, def: 1 },
+  { key: 'shimmer', label: 'ความระยิบระยับของตา', min: 0, max: 2, def: 1 },
+  { key: 'gazeBounce', label: 'ความเด้งของสายตา', min: 0, max: 2, def: 1 },
+  { key: 'lidSquash', label: 'ตาบีบตัวตอนกระพริบ (0 = ปิด)', min: 0, max: 2, def: 0 },
 ];
 const target = {}, cur = {}, tune = {}, eyeTune = {};
 const SQO = { lift: 0, curve: 0, upper: 0 };
@@ -192,9 +142,9 @@ for (const t of TUNE) tune[t.key] = t.def;
 // 使う人の好み（操作パネルの「好みに合わせる」）。キャラの初期値（髪の揺れ・揺れ物の大きさ・体の動き・瞳の動き）に掛ける倍率。
 // 1 なら、キャラを作った人が決めた動きのまま（キャラの初期値とは別に、モデルごとにブラウザへ保存する）
 const USER_ITEMS = [
-  { key: 'sway', label: '髪と飾りの揺れ', min: 0, max: 1.5, def: 1, step: 0.05 },
-  { key: 'body', label: '体の動き（呼吸・ゆれ）', min: 0, max: 1.5, def: 1, step: 0.05 },
-  { key: 'puru', label: '瞳のぷるん', min: 0, max: 1.5, def: 1, step: 0.05 },
+  { key: 'sway', label: 'การพลิ้วของผมและเครื่องประดับ', min: 0, max: 1.5, def: 1, step: 0.05 },
+  { key: 'body', label: 'การขยับตัว (หายใจ・โยก)', min: 0, max: 1.5, def: 1, step: 0.05 },
+  { key: 'puru', label: 'ความเด้งของม่านตา', min: 0, max: 1.5, def: 1, step: 0.05 },
 ];
 const USER = {}; for (const u of USER_ITEMS) USER[u.key] = u.def;
 // URL の set=（JSON）で、調整の値をまとめて渡せる（「OBS 用の URL をコピー」が作る。ブラウザに保存した値より優先）
@@ -303,13 +253,13 @@ if (model.keyEye || model.keyMouth) {
 const LAYERS = model.layers;
 const byName = {};
 for (const L of LAYERS) byName[L.name] = L;
-status('画像を読み込み中…');
+status('กำลังโหลดรูปภาพ…');
 // 読み込みの進み具合（n 枚 / 全部）。パネルに出し、チビへの変身（js/twin.js）が、重ねた側のページの進み具合を読むのにも使う
 window.__loading = { n: 0, total: LAYERS.length, err: '' };
 await Promise.all(LAYERS.map((L) => new Promise((resolve, reject) => {
   const im = new Image();
-  im.onload = () => { L.img = im; status('画像を読み込み中… ' + (++window.__loading.n) + ' / ' + LAYERS.length); resolve(); };
-  im.onerror = () => { window.__loading.err = L.src; reject(new Error('画像を読み込めません: ' + L.src)); };
+  im.onload = () => { L.img = im; status('กำลังโหลดรูปภาพ… ' + (++window.__loading.n) + ' / ' + LAYERS.length); resolve(); };
+  im.onerror = () => { window.__loading.err = L.src; reject(new Error('ไม่สามารถโหลดรูปภาพได้: ' + L.src)); };
   im.src = MODEL_DIR + '/parts/' + L.src;
 })));
 // PSD のクリッピング（服の影はシャツの形で切る）は、動きが同じなので読み込み時に焼き込む
@@ -329,7 +279,7 @@ bakeClip(byName['カーディガン影L'], byName['シャツ']);
 // ---- WebGL -----------------------------------------------------------------
 const view = $('#view');
 const gl = view.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
-if (!gl) { status('WebGL2 が使えません'); throw new Error('no webgl2'); }
+if (!gl) { status('เบราว์เซอร์ไม่รองรับ WebGL2'); throw new Error('no webgl2'); }
 const prog = (() => {
   const sh = (type, src) => {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -2395,7 +2345,7 @@ function handFollowAt(x, y, fp, out) {
 const HANDS = q.get('hands') === '0' || !(model.hands || q.has('handset')) ? null : await import('./hands.js?v=' + JS_V).then((m) => m.setupHands({ dir: 'hands/' + MODEL_NAME + (q.get('handset') ? '_' + q.get('handset').replace(/[^A-Za-z0-9_\-]/g, '') : ''), q,
   shadow: (on, color) => { setBlend(!!on); setMask(NONE, NONE); gl.uniform3fv(U.uTint, on ? color : [1, 1, 1]); }, makeTexture,   // 確認用: URL の handset=b で、hands/<名前>_b の絵を使う（手の絵の 見比べ）
    makeMesh, uploadPos, drawRaw: (m, t, a) => drawRaw(m, t, a), follow: handFollowAt, followK: () => tune.handFollow, blocked: () => actBusy(),
-   progress: (n, total) => { const h = document.getElementById('handsh'); if (h) h.textContent = n < total ? '手（読み込み中… ' + n + ' / ' + total + '）' : '手'; } })).catch((e) => { console.warn('手の絵を 読めませんでした（手なしで 続けます）:', e); return null; });   // 実験 47b
+   progress: (n, total) => { const h = document.getElementById('handsh'); if (h) h.textContent = n < total ? 'มือ (กำลังโหลด… ' + n + ' / ' + total + ')' : 'มือ'; } })).catch((e) => { console.warn('ไม่สามารถโหลดภาพมือได้ (ดำเนินการต่อโดยไม่มีมือ):', e); return null; });   // 実験 47b
 if (HANDS && q.has('handPose')) { await HANDS.loaded; HANDS.freeze(q.get('handPose')); }   // 止めた絵（handPose）は、手の絵がそろってから
 // ---- 演技「ひょこっ＋動画」（実験 50）の 動画（js/clip.js）。clips/<モデル>/clips.json が 無ければ、何もしない = 前と同じ。URL の clip=0 で なし。
 // 置き場所の 初期値（clips.json に 書いていない とき）は、モデルの 映し方の 基準（model.json の view）の 画面いっぱい。
@@ -2407,7 +2357,7 @@ const CLIP_KEY = (() => {   // 数字でない・逆さ（抜きはじめ ≥ �
 const CLIP = q.get('clip') === '0' || !(model.clips || q.has('clip_file')) ? null : await import('./clip.js?v=' + JS_V).then((m) => m.setupClip({ dir: 'clips/' + MODEL_NAME, q, gl, makeMesh, uploadPos,
   def: { x: (model.view || {}).cx || 1500, y: (model.view || {}).cy || 1010, h: 2120 / ((model.view || {}).zoom || 1) },
   draw: (mesh, tex, a, green) => { if (green) gl.uniform4f(U.uKey, 1, CLIP_KEY.lo, CLIP_KEY.hi, CLIP_KEY.sp); drawRaw(mesh, tex, a); if (green) gl.uniform4f(U.uKey, 0, 0, 0, 0); } }))
-  .catch((e) => { console.warn('動画の 用意が できませんでした（動画なしで 続けます）:', e); return null; });
+  .catch((e) => { console.warn('ไม่สามารถเตรียมวิดีโอได้ (ดำเนินการต่อโดยไม่มีวิดีโอ):', e); return null; });
 // 手を出すとき、キャラも 少し応える（手だけが動くと、別の絵が 上に乗って見える）: ふる側へ 少し かしげる・小さく はずむ・少し近づく・目を 軽く細める
 // 手のギミックの間だけ、表情を変える（{ name, at, until, prev, on }）。録画でも 同じ時刻になるように、フレームの時刻で進める
 let handExpr = null;
@@ -2520,11 +2470,11 @@ const HAND_KEYS = { w: 'wave', b: 'bye', g: 'both', p: 'peace', y: 'hai', u: 'pe
   if (root && HANDS) {
     const keyOf = Object.fromEntries(Object.entries(HAND_KEYS).map(([k, v]) => [v, k.toUpperCase()]));
     // 実験 47: 使う手で 分けて 並べる（両手・左手・右手・手を使わない。左右は キャラから見た向き = HANDS.sideOf）。見出しは 行いっぱいの 小さな文字
-    const GROUPS = [['both', '両手'], ['left', '左手'], ['right', '右手'], ['none', '手を使わない']];
+    const GROUPS = [['both', 'สองมือ'], ['left', 'มือซ้าย'], ['right', 'มือขวา'], ['none', 'ไม่ใช้มือ']];
     const mk = (name) => {
       const b = document.createElement('button');
       b.dataset.hand = name; b.textContent = HANDS.labels[name] || name;
-      if (keyOf[name]) { const kb = document.createElement('kbd'); kb.textContent = keyOf[name]; b.appendChild(kb); b.title = 'キーの ' + keyOf[name] + ' でも 出せます'; }
+      if (keyOf[name]) { const kb = document.createElement('kbd'); kb.textContent = keyOf[name]; b.appendChild(kb); b.title = 'กดปุ่ม ' + keyOf[name] + ' เพื่อใช้งานได้เช่นกัน'; }
       b.addEventListener('click', () => handPlay(name));
       return b;
     };
@@ -2535,7 +2485,7 @@ const HAND_KEYS = { w: 'wave', b: 'bye', g: 'both', p: 'peace', y: 'hai', u: 'pe
       for (const name of names) root.appendChild(mk(name));
       if (mic) {   // 実験 43: 歌モードの 切り替え（押すと 色が付く）。マイクは 右手で 持つ
         const b = document.createElement('button'), kb = document.createElement('kbd');
-        b.dataset.sing = '1'; b.textContent = 'マイクで歌う'; kb.textContent = 'S'; b.appendChild(kb); b.title = 'キーの S でも 入り切りできます（歌っている間の スペースキーで、拍を 合わせる）';
+        b.dataset.sing = '1'; b.textContent = 'ร้องเพลงถือไมค์'; kb.textContent = 'S'; b.appendChild(kb); b.title = 'กดปุ่ม S เพื่อเปิด/ปิด (กด Spacebar ระหว่างร้องเพื่อเคาะจังหวะ)';
         b.addEventListener('click', () => singSet('toggle'));
         root.appendChild(b);
       }
@@ -2545,7 +2495,7 @@ const HAND_KEYS = { w: 'wave', b: 'bye', g: 'both', p: 'peace', y: 'hai', u: 'pe
     setInterval(() => { for (const b of btns) b.classList.toggle('busy', TWIN && TWIN.locked() ? true : b.dataset.sing ? !SING.on && !HANDS.canHold('mic') : !HANDS.canPlay(b.dataset.hand)); }, 100);
     root.hidden = false; if (head) head.hidden = false;
     // 手の絵は、キャラを出したあとも読み込みが続く（その間、見出しに進み具合が出て、ボタンは薄い）。腕の絵が読めなかったら、手の欄は出さない
-    HANDS.loaded.then((ok) => { if (head) head.textContent = '手'; if (!ok) { root.hidden = true; if (head) head.hidden = true; } });
+    HANDS.loaded.then((ok) => { if (head) head.textContent = 'มือ'; if (!ok) { root.hidden = true; if (head) head.hidden = true; } });
   }
 }
 // パネルの「演技」のボタン（index.html の #acts。無い index.html では、出さない）: 画面ごと動かす 見せ場（ガチ恋距離・決め演技）。手の絵が 無いモデルでも 出る
@@ -2554,19 +2504,19 @@ const HAND_KEYS = { w: 'wave', b: 'bye', g: 'both', p: 'peace', y: 'hai', u: 'pe
   if (!root) {   // 古い index.html が 開いたままでも 出るように、無ければ「手」の行の 下に 作る
     const after = document.getElementById('hands');
     if (after && after.parentNode) {
-      head = document.createElement('h2'); head.id = 'actsh'; head.textContent = '演技';
+      head = document.createElement('h2'); head.id = 'actsh'; head.textContent = 'ท่าทาง';
       root = document.createElement('div'); root.className = 'row'; root.id = 'acts';
       after.parentNode.insertBefore(root, after.nextSibling); after.parentNode.insertBefore(head, root);
     }
   }
   if (root) {
-    for (const [kind, label, key] of [['yami', 'ガチ恋距離', 'L'], ['doya', 'ドヤ', 'D'], ['hyoko', 'ひょこっ', 'K'], ['hyokov', 'ひょこっ＋動画', 'V'], ['naki', '大泣き', 'N'], ['gyoten', '仰天', 'E'], ['gekido', '激怒', 'A']]) {
+    for (const [kind, label, key] of [['yami', 'เข้าใกล้จอ', 'L'], ['doya', 'หน้าภูมิใจ', 'D'], ['hyoko', 'แอบโผล่', 'K'], ['hyokov', 'แอบโผล่+วิดีโอ', 'V'], ['naki', 'ร้องไห้โฮ', 'N'], ['gyoten', 'ตกใจสุดขีด', 'E'], ['gekido', 'โกรธจัด', 'A']]) {
       if (kind === 'gekido' && !((model.faceExprs || {})['激怒_怒鳴る'])) continue;   // 激怒の顔が 無いモデルでは 出さない
       if (kind === 'hyokov' && !CLIP) continue;   // 実験 50: 動画（clips/<モデル>/clips.json）が 無いモデルでは 出さない
       if (kind === 'gyoten' && !((model.faceExprs || {})['仰天'] || {}).irisK) continue;   // 仰天の顔が 無い・目が 古い作り（絵を貼った目）の モデルでは 出さない
       if (kind === 'naki' && !(model.faceExprs || {})['大泣き']) continue;   // 大泣きの顔（目・涙・口の絵）が 無いモデルでは 出さない（ここは、表情の表に 足す所より 前に 走るので、モデルの設定で 見る）
       const b = document.createElement('button'), kb = document.createElement('kbd');
-      b.dataset.act = kind; b.textContent = label; kb.textContent = key; b.appendChild(kb); b.title = 'キーの ' + key + ' でも 出せます';
+      b.dataset.act = kind; b.textContent = label; kb.textContent = key; b.appendChild(kb); b.title = 'กดปุ่ม ' + key + ' เพื่อใช้งานได้เช่นกัน';
       b.addEventListener('click', () => gkPlay(kind));
       root.appendChild(b);
     }
@@ -3589,8 +3539,8 @@ const MP_DIR = new URL(`../vendor/mediapipe/tasks-vision/${MP_VER}/`, import.met
 const MP_MODEL = new URL('../vendor/mediapipe/face_landmarker/float16/1/face_landmarker.task', import.meta.url).href.replace(/\?.*$/, '');
 let landmarker = null, camReady = false, camStarting = false, lastVideoTime = -1;
 async function startCamera() {
-  if (camReady) { status('カメラで追従中'); return; }
-  status('カメラとモデルを準備中…');
+  if (camReady) { status('กำลังติดตามใบหน้าผ่านกล้อง'); return; }
+  status('กำลังเตรียมกล้องและโมเดล…');
   // 準備の最中に、もう 1 回呼ばれても、2 重に始めない。2 重に始めると、先の再生が打ち切られて（AbortError）、
   // 動かし方がマウスへ戻るのに、あとの準備が終わって「カメラで追従中」と出る（URL の mode=camera で起きた。起動時に setMode が 2 回呼ばれる）
   if (camStarting) return;
@@ -3610,11 +3560,11 @@ async function startCamera() {
     });
     camReady = true;
     // 準備の間に、ほかの動かし方へ切り替えられていたら、小窓と表示は出さない（次に Web カメラを押したとき、すぐ始まる）
-    if (mode === 'camera') { cam.style.display = 'block'; status('カメラで追従中'); }
+    if (mode === 'camera') { cam.style.display = 'block'; status('กำลังติดตามใบหน้าผ่านกล้อง'); }
   } catch (err) {
     console.error(err);
     if (mode === 'camera') setMode('mouse');
-    status('カメラを開始できませんでした: ' + err.message);
+    status('ไม่สามารถเปิดกล้องได้: ' + err.message);
   } finally {
     camStarting = false;
   }
@@ -3740,7 +3690,7 @@ async function startMic() {
     llook = null;   // 見え方の口パク: マイクを入れるたびに、話す人への慣れを 出だしから
     micOn = true;
   } catch (err) {
-    status('マイクを開始できませんでした: ' + err.message);
+    status('ไม่สามารถเปิดไมโครโฟนได้: ' + err.message);
     $('#mic').checked = false;
   }
 }
@@ -4445,7 +4395,7 @@ function setMode(m) {
   if (m === 'camera') startCamera();
   else {
     $('#cam').style.display = 'none';
-    status({ mouse: 'マウスカーソルの方を向きます', demo: 'ひとり芝居を、くり返し再生します（声は出ません）', manual: '向きや表情を、手で止めています（上の「動かし方」を押すと、戻ります）' }[m] || '');
+    status({ mouse: 'หันหน้าตามเคอร์เซอร์เมาส์', demo: 'เล่นท่าทางอัตโนมัติวนซ้ำ (ไม่มีเสียง)', manual: 'กำลังล็อกทิศทางและสีหน้าด้วยมือ (กดโหมดด้านบนเพื่อกลับสู่ปกติ)' }[m] || '');
   }
   if (m === 'camera' && camReady) $('#cam').style.display = 'block';
   if (m !== 'demo' && act.on) actStop();
@@ -4521,20 +4471,19 @@ for (const p of PHYS) p.ug = urlNum('uphys', p.id, p.ug, 0, 2);
 const saveUser = () => { try { const o = Object.assign({ phys: {} }, USER); for (const p of PHYS) o.phys[p.id] = p.ug; localStorage.setItem(USER_KEY, JSON.stringify(o)); } catch (e) { /* 保存できなくても動作は続ける */ } };
 {
   const root = $('#p_feel');
-  root.insertAdjacentHTML('beforeend', '<h3>動きの好み</h3>');
-  const PRESETS = [['おちついた', { sway: 0.5, body: 0.6, puru: 0.6 }], ['ふつう', { sway: 1, body: 1, puru: 1 }], ['元気', { sway: 1.5, body: 1.4, puru: 1.4 }]];
+  root.insertAdjacentHTML('beforeend', '<h3>ระดับการขยับ</h3>');
+  const PRESETS = [['สงบ', { sway: 0.5, body: 0.6, puru: 0.6 }], ['ปกติ', { sway: 1, body: 1, puru: 1 }], ['ร่าเริง', { sway: 1.5, body: 1.4, puru: 1.4 }]];
   const row = document.createElement('div'); row.className = 'row'; row.id = 'presets'; row.style.marginBottom = '6px'; root.appendChild(row);
   const mark = () => { for (const b of row.querySelectorAll('button[data-i]')) b.classList.toggle('on', USER_ITEMS.every((u) => Math.abs(USER[u.key] - PRESETS[+b.dataset.i][1][u.key]) < 0.005)); };
   const setAll = (o) => { for (const u of USER_ITEMS) { USER[u.key] = o[u.key]; u.input.value = o[u.key]; u.show(); } saveUser(); mark(); };
-  // 揺れ方の違いは、キャラが動いたときにしか見えない。まとめボタンを押したとき・つまみを離したときに、ためしの動き（左右に振って、うなずく）を入れる
   PRESETS.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.dataset.i = i; b.addEventListener('click', () => { setAll(PRESETS[i][1]); previewMotion(); }); row.appendChild(b); });
-  const pv = document.createElement('button'); pv.id = 'feelpreview'; pv.className = 'ghost'; pv.textContent = '▶ ためしに動かす';
-  pv.title = '顔を左右に振って、うなずきます（揺れ方の違いを見るため。動かし方が「マウス」のとき）';
+  const pv = document.createElement('button'); pv.id = 'feelpreview'; pv.className = 'ghost'; pv.textContent = '▶ ทดสอบขยับ';
+  pv.title = 'ส่ายหน้าและพยักหน้าเพื่อดูความต่างของการพลิ้ว (ใช้ได้ในโหมดเมาส์)';
   pv.addEventListener('click', previewMotion); row.appendChild(pv);
   for (const u of USER_ITEMS) u.fmt = pct;
   buildSliders(root, USER_ITEMS, USER, () => { saveUser(); mark(); });
-  for (const u of USER_ITEMS) u.input.addEventListener('change', previewMotion);   // つまみを離したとき
-  const note = document.createElement('div'); note.className = 'hint'; note.textContent = '100% が、このキャラの初期の動きです。値を変えると、ためしに顔を振って見せます（揺れ方の違いは、動いたときに見えます）。';
+  for (const u of USER_ITEMS) u.input.addEventListener('change', previewMotion);
+  const note = document.createElement('div'); note.className = 'hint'; note.textContent = '100% คือค่าเริ่มต้นของตัวละคร เมื่อปรับค่าจะทดสอบขยับหน้าให้ดูอัตโนมัติ';
   root.appendChild(note);
   mark();
   PREF_RESETS.push(() => setAll(PRESETS[1][1]));
@@ -4545,7 +4494,7 @@ const saveUser = () => { try { const o = Object.assign({ phys: {} }, USER); for 
     const lists = PHYS.map((p) => ({ p, it: { key: 'ug', label: p.label || p.id, min: 0, max: 2, def: 1, step: 0.05, fmt: pct } }));
     for (const { p, it } of lists) { buildSliders(box, [it], p, saveUser); it.input.addEventListener('change', previewMotion); }
     let open = false;
-    const show = () => { box.style.display = open ? '' : 'none'; tg.textContent = (open ? '▾ ' : '▸ ') + '飾りごとに決める（' + PHYS.length + ' 個）'; };
+    const show = () => { box.style.display = open ? '' : 'none'; tg.textContent = (open ? '▾ ' : '▸ ') + 'ปรับแยกตามเครื่องประดับ (' + PHYS.length + ' ชิ้น)'; };
     tg.addEventListener('click', () => { open = !open; show(); });
     root.appendChild(tg); root.appendChild(box); show();
     PREF_RESETS.push(() => { for (const { p, it } of lists) { p.ug = 1; it.input.value = 1; it.show(); } saveUser(); });
@@ -4555,10 +4504,10 @@ const saveUser = () => { try { const o = Object.assign({ phys: {} }, USER); for 
 // 線は 変えない。ハイライト（明るい つや）は、スライダーで「一緒に 変える 〜 そのまま」を 選べる
 const HAIR_KEY = MODEL_NAME + '.hair.v1';
 const HAIR_ITEMS = [
-  { key: 'hue', label: '色合い（もとの色から ずらす）', min: -180, max: 180, def: HAIRC_DEF.hue, step: 1, fmt: (v) => (v > 0 ? '+' : '') + Math.round(v) + '°' },
-  { key: 'sat', label: 'あざやかさ', min: 0, max: 2, def: HAIRC_DEF.sat, step: 0.01, fmt: pct },
-  { key: 'val', label: '明るさ', min: 0.2, max: 1.6, def: HAIRC_DEF.val, step: 0.01, fmt: pct },
-  { key: 'hi', label: 'ハイライトも 一緒に 変える', min: 0, max: 1, def: HAIRC_DEF.hi, step: 0.05, fmt: pct },
+  { key: 'hue', label: 'เฉดสี (ปรับจากสีเดิม)', min: -180, max: 180, def: HAIRC_DEF.hue, step: 1, fmt: (v) => (v > 0 ? '+' : '') + Math.round(v) + '°' },
+  { key: 'sat', label: 'ความอิ่มสี', min: 0, max: 2, def: HAIRC_DEF.sat, step: 0.01, fmt: pct },
+  { key: 'val', label: 'ความสว่าง', min: 0.2, max: 1.6, def: HAIRC_DEF.val, step: 0.01, fmt: pct },
+  { key: 'hi', label: 'เปลี่ยนสีไฮไลท์ผมด้วย', min: 0, max: 1, def: HAIRC_DEF.hi, step: 0.05, fmt: pct },
 ];
 try { const saved = JSON.parse(localStorage.getItem(HAIR_KEY) || '{}'); for (const u of HAIR_ITEMS) if (typeof saved[u.key] === 'number' && !(u.key in HAIRC_URL)) HAIRC[u.key] = clamp(saved[u.key], u.min, u.max); } catch (e) { /* 保存が使えない環境では キャラの初期の色のまま */ }
 for (const u of HAIR_ITEMS) if (!(u.key in HAIRC_URL)) HAIRC[u.key] = urlNum('hair', u.key, HAIRC[u.key], u.min, u.max);   // URL の set=（OBS 用の URL）
@@ -4567,7 +4516,7 @@ const saveHair = () => { try { const o = {}; for (const u of HAIR_ITEMS) o[u.key
   let root = $('#p_hair');
   if (!root) { const lim = $('#p_limits'); if (lim) { root = document.createElement('div'); root.className = 'blk'; root.id = 'p_hair'; lim.parentNode.insertBefore(root, lim); } }   // 古い index.html が 開いたままでも 出るように
   if (root) {
-    root.insertAdjacentHTML('beforeend', '<h3>髪の色</h3>');
+    root.insertAdjacentHTML('beforeend', '<h3>สีผม</h3>');
     const setAll = (o) => { for (const u of HAIR_ITEMS) if (o[u.key] !== undefined) { HAIRC[u.key] = clamp(o[u.key], u.min, u.max); u.input.value = HAIRC[u.key]; u.show(); } saveHair(); };
     // 色見本: 髪の 地の色（絵から 測った色）が、その色に なるように、色合い・あざやかさ・明るさを 決める（影と ハイライトは、同じ割合で ついてくる）
     const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d > 1e-6) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, mx > 0 ? d / mx : 0, mx / 255]; };
@@ -4578,20 +4527,20 @@ const saveHair = () => { try { const o = {}; for (const u of HAIR_ITEMS) o[u.key
     };
     if (HAIRC.base) {
       const row = document.createElement('div'); row.className = 'row'; row.id = 'haircolors'; row.style.marginBottom = '6px';
-      const SW = [['黒', '#2e2a30'], ['茶', '#7c4a2a'], ['金', '#f0cc66'], ['銀', '#d6dae4'], ['赤', '#d9463c'], ['ピンク', '#f48ab4'], ['紫', '#8e6ad6'], ['青', '#3f72d8'], ['水色', '#7ac6ee'], ['緑', '#58b868']];
-      const ob = document.createElement('button'); ob.dataset.hair = 'orig'; ob.textContent = 'もとの色'; ob.addEventListener('click', () => setAll(HAIRC_DEF)); row.appendChild(ob);
+      const SW = [['ดำ', '#2e2a30'], ['น้ำตาล', '#7c4a2a'], ['ทอง', '#f0cc66'], ['เงิน', '#d6dae4'], ['แดง', '#d9463c'], ['ชมพู', '#f48ab4'], ['ม่วง', '#8e6ad6'], ['น้ำเงิน', '#3f72d8'], ['ฟ้า', '#7ac6ee'], ['เขียว', '#58b868']];
+      const ob = document.createElement('button'); ob.dataset.hair = 'orig'; ob.textContent = 'สีเดิม'; ob.addEventListener('click', () => setAll(HAIRC_DEF)); row.appendChild(ob);
       for (const [name, hex] of SW) {
-        const sb = document.createElement('button'); sb.dataset.hair = hex; sb.title = name; sb.setAttribute('aria-label', '髪を ' + name + ' に');
+        const sb = document.createElement('button'); sb.dataset.hair = hex; sb.title = name; sb.setAttribute('aria-label', 'เปลี่ยนสีผมเป็น ' + name);
         sb.style.cssText = 'width:26px;height:26px;padding:0;border-radius:50%;background:' + hex + ';border:2px solid #474a58';
         sb.addEventListener('click', () => setAll(toColor(hex))); row.appendChild(sb);
       }
-      const pick = document.createElement('input'); pick.type = 'color'; pick.id = 'hairpick'; pick.title = '好きな色を 選ぶ'; pick.value = '#' + HAIRC.base.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+      const pick = document.createElement('input'); pick.type = 'color'; pick.id = 'hairpick'; pick.title = 'เลือกสีที่ต้องการ'; pick.value = '#' + HAIRC.base.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
       pick.style.cssText = 'width:34px;height:28px;padding:0;border:1px solid #474a58;border-radius:6px;background:none';
       pick.addEventListener('input', () => setAll(toColor(pick.value))); row.appendChild(pick);
       root.appendChild(row);
     }
     buildSliders(root, HAIR_ITEMS, HAIRC, saveHair);
-    const note = document.createElement('div'); note.className = 'hint'; note.textContent = '髪（と 眉）の色だけが 変わります。線の色は 変わりません。丸い色見本か、右端の 色えらびで 色を 決めて、スライダーで 整えます。';
+    const note = document.createElement('div'); note.className = 'hint'; note.textContent = 'เปลี่ยนเฉพาะสีผม (และคิ้ว) โดยเส้นขอบยังคงเดิม เลือกสีจากปุ่มวงกลมหรือตัวดูดสีแล้วปรับละเอียดด้วยสไลเดอร์';
     root.appendChild(note);
     PREF_RESETS.push(() => setAll(HAIRC_DEF));
   }
@@ -4600,19 +4549,19 @@ const saveHair = () => { try { const o = {}; for (const u of HAIR_ITEMS) o[u.key
 // 止めたまま下の上限スライダーを動かすと、その場で顔が変わるので、崩れない所まで下げて決められる
 {
   const root = $('#p_limits');
-  root.insertAdjacentHTML('beforeend', '<h3>向きの上限</h3>');
+  root.insertAdjacentHTML('beforeend', '<h3>ขีดจำกัดการหันหน้า</h3>');
   const note = document.createElement('div');
-  note.textContent = '向きのボタンを押すと、その向きの上限いっぱいで顔が止まります。止めたまま、下の上限を動かして、崩れない所・好みの所に決めてください。';
+  note.textContent = 'กดปุ่มทิศทางเพื่อล็อกหน้าไว้ที่ขีดจำกัดสุดของทิศนั้น จากนั้นเลื่อนสไลเดอร์ด้านล่างเพื่อปรับมุมไม่ให้ภาพเพี้ยน';
   note.className = 'hint'; note.style.cssText = 'margin:0 0 6px';
   root.appendChild(note);
   const grid = document.createElement('div');
   grid.id = 'dirs';
   grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,52px);gap:4px;margin-bottom:8px';
-  const DIRS = [['左上', -1, 1], ['上', 0, 1], ['右上', 1, 1], ['左', -1, 0], ['正面', 0, 0], ['右', 1, 0], ['左下', -1, -1], ['下', 0, -1], ['右下', 1, -1]];
+  const DIRS = [['บนซ้าย', -1, 1], ['บน', 0, 1], ['บนขวา', 1, 1], ['ซ้าย', -1, 0], ['หน้าตรง', 0, 0], ['ขวา', 1, 0], ['ล่างซ้าย', -1, -1], ['ล่าง', 0, -1], ['ล่างขวา', 1, -1]];
   for (const [label, dx, dy] of DIRS) {
     const b = document.createElement('button');
     b.textContent = label;
-    b.title = (dy > 0 ? '上' : dy < 0 ? '下' : '') + (dx < 0 ? '左' : dx > 0 ? '右' : '') || '正面';
+    b.title = label;
     b.style.cssText = 'padding:6px 0;text-align:center';
     b.addEventListener('click', () => {
       setMode('manual');
@@ -4626,8 +4575,8 @@ const saveHair = () => { try { const o = {}; for (const u of HAIR_ITEMS) o[u.key
   const LIMITS = TUNE.slice(0, 4);   // 左右・上・下・かしげの上限
   buildSliders(root, LIMITS, tune, saveTune);
   const back = document.createElement('button');
-  back.id = 'dirback'; back.textContent = '止めるのをやめる'; back.style.marginTop = '6px';
-  back.title = '向きを止める前の動かし方（マウスなど）へ戻します';
+  back.id = 'dirback'; back.textContent = 'เลิกค้างทิศทาง'; back.style.marginTop = '6px';
+  back.title = 'กลับสู่โหมดควบคุมก่อนหน้า (เช่น เมาส์)';
   back.addEventListener('click', () => setMode(lastLive));
   root.appendChild(back);
   PREF_RESETS.push(() => { for (const t of LIMITS) { tune[t.key] = t.def; t.input.value = t.def; t.show(); } saveTune(); });
@@ -4635,7 +4584,7 @@ const saveHair = () => { try { const o = {}; for (const u of HAIR_ITEMS) o[u.key
 buildSliders($('#tune'), TUNE.slice(4), tune, saveTune);   // 残りは「キャラを作る人向け」
 {
   const b = document.createElement('button');
-  b.textContent = '顔の動き・髪の揺れを初期値に戻す（向きの上限も）';
+  b.textContent = 'รีเซ็ตการขยับหน้า・ผม (รวมขีดจำกัดการหัน)';
   b.style.marginTop = '6px';
   b.addEventListener('click', () => { for (const t of TUNE) { tune[t.key] = t.def; t.input.value = t.def; t.show(); } saveTune(); });
   $('#tune').appendChild(b);
@@ -4649,11 +4598,11 @@ if (model.mouthVector && !keyMouth) {   // キーの形の口（描いた絵の�
   let mh = 0; for (const ch of JSON.stringify(mdef)) mh = (mh * 31 + ch.charCodeAt(0)) >>> 0;
   const MKEY = MODEL_NAME + '.mouth.v2.' + mh.toString(36);
   const mouthItems = [
-    { label: '線の色', get: () => mv.line, set: (v) => { mv.line = v; } },
-    { label: '口の中（上）', get: () => mv.inside[0], set: (v) => { mv.inside[0] = v; } },
-    { label: '口の中（下）', get: () => mv.inside[1], set: (v) => { mv.inside[1] = v; } },
-    { label: '舌の色', get: () => mv.tongue, set: (v) => { mv.tongue = v; } },
-    { label: '歯の色', get: () => mv.teeth, set: (v) => { mv.teeth = v; } },
+    { label: 'สีเส้นปาก', get: () => mv.line, set: (v) => { mv.line = v; } },
+    { label: 'ในปาก (บน)', get: () => mv.inside[0], set: (v) => { mv.inside[0] = v; } },
+    { label: 'ในปาก (ล่าง)', get: () => mv.inside[1], set: (v) => { mv.inside[1] = v; } },
+    { label: 'สีลิ้น', get: () => mv.tongue, set: (v) => { mv.tongue = v; } },
+    { label: 'สีฟัน', get: () => mv.teeth, set: (v) => { mv.teeth = v; } },
   ];
   const applySaved = (o) => {
     if (!o) return;
@@ -4663,7 +4612,7 @@ if (model.mouthVector && !keyMouth) {   // キーの形の口（描いた絵の�
   };
   try { applySaved(JSON.parse(localStorage.getItem(MKEY) || 'null')); } catch (e) { /* 保存が使えない環境では初期値のまま */ }
   const saveMouth = () => { try { localStorage.setItem(MKEY, JSON.stringify(mv)); } catch (e) { /* 同上 */ } };
-  const root = uiSection('mouthColor', '口の色と線');
+  const root = uiSection('mouthColor', 'สีและเส้นของปาก');
   const inputs = [];
   for (const it of mouthItems) {
     const l = panelRow(it.label, { type: 'color', value: it.get() });
@@ -4673,7 +4622,7 @@ if (model.mouthVector && !keyMouth) {   // キーの形の口（描いた絵の�
     show(); inputs.push(() => { inp.value = it.get(); show(); });
     root.appendChild(l);
   }
-  for (const sl of [{ key: 'lineWidth', label: '線の太さ', min: 1, max: 12 }, { key: 'teethMax', label: '歯の見える幅', min: 0, max: 30 }]) {
+  for (const sl of [{ key: 'lineWidth', label: 'ความหนาเส้น', min: 1, max: 12 }, { key: 'teethMax', label: 'ความกว้างฟันที่เห็น', min: 0, max: 30 }]) {
     const l = panelRow(sl.label, { type: 'range', min: sl.min, max: sl.max, step: 0.1, value: mv[sl.key] });
     const inp = l.children[1], val = l.children[2];
     const show = () => { val.textContent = (+inp.value).toFixed(1); };
@@ -4682,7 +4631,7 @@ if (model.mouthVector && !keyMouth) {   // キーの形の口（描いた絵の�
     root.appendChild(l);
   }
   const b = document.createElement('button');
-  b.textContent = '口の色と線を初期値に戻す'; b.style.marginTop = '6px';
+  b.textContent = 'รีเซ็ตสีและเส้นปาก'; b.style.marginTop = '6px';
   b.addEventListener('click', () => { applySaved(mdef); for (const f of inputs) f(); saveMouth(); });
   root.appendChild(b);
 }
@@ -4699,7 +4648,7 @@ if (PHYS.length) {
   const physOut = () => { const o = {}; for (const s of PHYS) { o[s.id] = {}; for (const sl of PHYS_SLIDERS) o[s.id][sl.key] = Math.round(s[sl.key] * 100) / 100; } return o; };
   const savePhys = () => { try { localStorage.setItem(PHYS_KEY, JSON.stringify(physOut())); } catch (e) { /* 同上 */ } };
   model.physicsOut = physOut;
-  const root = uiSection('physics', `揺れ物（${PHYS.length} 個）`);   // 1 つずつの名前（model.json の physics の label）は、下の各行に出す
+  const root = uiSection('physics', `ฟิสิกส์การพลิ้ว (${PHYS.length} ชิ้น)`);   // 1 つずつの名前（model.json の physics の label）は、下の各行に出す
   const lists = [];
   for (const s of PHYS) {
     const t = document.createElement('div'); t.textContent = s.label || s.id; t.style.cssText = 'margin-top:6px;color:#cfd3e0';
@@ -4709,7 +4658,7 @@ if (PHYS.length) {
     lists.push([s, list]);
   }
   const b = document.createElement('button');
-  b.textContent = '揺れ物を初期値に戻す'; b.style.marginTop = '6px';
+  b.textContent = 'รีเซ็ตค่าฟิสิกส์'; b.style.marginTop = '6px';
   b.addEventListener('click', () => { for (const [s, list] of lists) for (const sl of list) { s[sl.key] = s.def[sl.key]; sl.input.value = s[sl.key]; sl.show(); } savePhys(); });
   root.appendChild(b);
 }
@@ -4721,17 +4670,17 @@ if (PHYS.length) {
   for (const t of EYE_TUNE) if (q.has(t.key)) eyeTune[t.key] = +q.get(t.key);
   for (const t of EYE_TUNE) eyeTune[t.key] = urlNum('eye', t.key, eyeTune[t.key], t.min, t.max);   // URL の set=
   const saveEye = () => { try { localStorage.setItem(EKEY, JSON.stringify(eyeTune)); } catch (e) { /* 同上 */ } };
-  const root = uiSection('eye', '瞳の動き（ぷるん・うるみ）');
+  const root = uiSection('eye', 'การขยับม่านตา (เด้ง・แวววาว)');
   const note = document.createElement('div');
-  note.textContent = 'まばたきのあと、瞳がぷるんと揺れます。「まばたきさせる」を押すと、すぐに見られます。0 にすると、その動きは無くなります。';
+  note.textContent = 'หลังกระพริบตา ม่านตาจะสั่นเด้งเล็กน้อย กดปุ่ม "กระพริบตา" เพื่อดูตัวอย่างได้ทันที (ตั้งเป็น 0 เพื่อปิด)';
   note.style.cssText = 'color:#9aa0b0;margin-bottom:6px';
   root.appendChild(note);
-  const bb = document.createElement('button'); bb.id = 'blinkNow'; bb.textContent = 'まばたきさせる'; bb.style.marginBottom = '6px';
+  const bb = document.createElement('button'); bb.id = 'blinkNow'; bb.textContent = 'กระพริบตา'; bb.style.marginBottom = '6px';
   bb.addEventListener('click', () => { if (mode === 'manual' || mode === 'camera') setMode('mouse'); if (!blink.steps) blink.next = 0; });
   root.appendChild(bb);
   buildSliders(root, EYE_TUNE, eyeTune, saveEye);
   const b = document.createElement('button');
-  b.textContent = '瞳の動きを初期値に戻す'; b.style.marginTop = '6px';
+  b.textContent = 'รีเซ็ตการขยับม่านตา'; b.style.marginTop = '6px';
   b.addEventListener('click', () => { for (const t of EYE_TUNE) { eyeTune[t.key] = t.def; t.input.value = t.def; t.show(); } saveEye(); });
   root.appendChild(b);
 }
@@ -4739,19 +4688,19 @@ if (PHYS.length) {
 let vowelsOut = null;   // 「OBS 用の URL」に入れる、母音の形（初期値と違う物だけ）
 if (model.mouthVector && model.mouthVector.style === 2) {
   const root = $('#vowels');
-  root.insertAdjacentHTML('beforeend', '<h3>母音の口の大きさ</h3>');
+  root.insertAdjacentHTML('beforeend', '<h3>ขนาดปากตามสระ</h3>');
   const note = document.createElement('div'); note.className = 'hint'; note.style.cssText = 'margin:0 0 6px';
-  note.textContent = '母音を押すと、その口の形で止まります。下のスライダーで、声を出したときの、いちばん大きく開いた形を決めてください。もう一度押すと、止めるのをやめます。';
+  note.textContent = 'กดปุ่มสระเพื่อค้างรูปปากไว้ แล้วปรับขนาดด้วยสไลเดอร์ด้านล่าง กดซ้ำอีกครั้งเพื่อยกเลิกการค้าง';
   root.appendChild(note);
-  const JA = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
+  const JA = { a: 'อา (a)', i: 'อี (i)', u: 'อู (u)', e: 'เอ (e)', o: 'โอ (o)' };
   const row = document.createElement('div'); row.className = 'row'; row.id = 'vowelrow'; root.appendChild(row);
   const box = document.createElement('div'); box.style.marginTop = '6px'; root.appendChild(box);
   // キーの形の口では、絵に掛ける足し（KM_SHAPE）のスライダーにする。ベクターの口では、今までどおり VOWEL_SHAPE
   const S_KEYS = keyMouth ? KM_SHAPE_KEYS : SHAPE_KEYS, S_VAL = keyMouth ? KM_SHAPE : VOWEL_SHAPE, S_INIT = keyMouth ? KM_SHAPE_INIT : SHAPE_INIT, S_STORE = keyMouth ? KM_SHAPE_KEY : SHAPE_KEY;
   // ここに出すのは、開き・幅・上下の位置の 3 つ。式で描く口（前の作り方）の残りの項目は、「キャラを作る人向け」に出す
   const P_KEYS = S_KEYS.slice(0, 3), A_KEYS = S_KEYS.slice(3);
-  const abox = A_KEYS.length ? uiSection('vowels', '母音の口の形（くわしく）') : null;
-  if (abox) { const n2 = document.createElement('div'); n2.className = 'hint'; n2.style.marginTop = '0'; n2.textContent = '「好みに合わせる」の「母音の口の大きさ」で母音を選ぶと、その母音の、残りの項目がここに出ます。'; abox.appendChild(n2); }
+  const abox = A_KEYS.length ? uiSection('vowels', 'รูปปากตามสระ (ละเอียด)') : null;
+  if (abox) { const n2 = document.createElement('div'); n2.className = 'hint'; n2.style.marginTop = '0'; n2.textContent = 'เลือกสระในส่วน "ขนาดปากตามสระ" ด้านบนเพื่อปรับค่าเพิ่มเติมที่นี่'; abox.appendChild(n2); }
   const saveShapes = () => { try { localStorage.setItem(S_STORE, JSON.stringify(S_VAL)); } catch (e) { /* 保存できなくても動作は続ける */ } };
   const shapesOut = () => { const o = {}; for (const v of LS.VOWELS) { o[v] = {}; for (const k of S_KEYS) o[v][k.key] = Math.round(S_VAL[v][k.key] * 100) / 100; } return o; };
   if (keyMouth) model.keyMouthShapesOut = shapesOut; else model.mouthShapesOut = shapesOut;
@@ -4770,7 +4719,7 @@ if (model.mouthVector && model.mouthVector.style === 2) {
     let ael = null, alist = [];
     if (abox) { ael = document.createElement('div'); ael.style.display = 'none'; abox.appendChild(ael); alist = A_KEYS.map((k) => Object.assign({}, k)); buildSliders(ael, alist, S_VAL[v], saveShapes); }
     const resetOne = () => { for (const k of list.concat(alist)) { S_VAL[v][k.key] = S_INIT[v][k.key]; k.input.value = S_VAL[v][k.key]; k.show(); } };
-    const r = document.createElement('button'); r.textContent = '「' + JA[v] + '」を初期値に戻す'; r.style.marginTop = '4px';
+    const r = document.createElement('button'); r.textContent = 'รีเซ็ตสระ "' + JA[v] + '"'; r.style.marginTop = '4px';
     r.addEventListener('click', () => { resetOne(); saveShapes(); });
     el.appendChild(r);
     groups[v] = { el, ael, resetOne };
@@ -4781,31 +4730,29 @@ if (model.mouthVector && model.mouthVector.style === 2) {
 // ---- マイクの口パク（好みに合わせる）。値はブラウザに保存する（キャラではなく、話す人とマイクに付く値）
 {
   const root = $('#p_lip');
-  root.insertAdjacentHTML('beforeend', '<h3>マイクの口パク</h3>');
+  root.insertAdjacentHTML('beforeend', '<h3>ลิปซิงก์ด้วยไมค์</h3>');
   const LIP_ITEMS = [
-    { key: 'gain', label: '口パクの大きさ', min: 0.3, max: 3, def: 1, fmt: pct },
-    { key: 'gate', label: '小さい音を無視', min: 0.002, max: 0.06, def: 0.012, fmt: (v) => v.toFixed(3) },
-    { key: 'scale', label: '声の高さ', min: 0.85, max: 1.5, def: 1.15 },
+    { key: 'gain', label: 'ขนาดการขยับปาก', min: 0.3, max: 3, def: 1, fmt: pct },
+    { key: 'gate', label: 'ตัดเสียงรบกวนเบาๆ (Gate)', min: 0.002, max: 0.06, def: 0.012, fmt: (v) => v.toFixed(3) },
+    { key: 'scale', label: 'ระดับโทนเสียง (Pitch)', min: 0.85, max: 1.5, def: 1.15 },
   ];
   buildSliders(root, LIP_ITEMS, lipSet, () => LS.saveSettings(lipSet));
   PREF_RESETS.push(() => { for (const k of LIP_ITEMS) { lipSet[k.key] = k.def; k.input.value = k.def; k.show(); } LS.saveSettings(lipSet); });
-  { // 実験 33f: マイクの感度（「声と口」の「マイクで口パク」の すぐ下に出す。作者: 「マイクに声を掛けても口の開きが小さい」）。
-    // マイクの音そのものを 大きくしてから 計算に回す（1 倍 = 前と同じ）。ブラウザに 保存（話す人とマイクに付く値。上の 3 本と同じ）
+  {
     const mrow = $('#mic').closest('.row'), box = document.createElement('div'); box.id = 'micsens'; mrow.after(box);
-    const SENS = [{ key: 'sens', label: 'マイクの感度', min: 0.5, max: 8, def: 1, step: 0.1, fmt: (v) => '×' + v.toFixed(1) }];
+    const SENS = [{ key: 'sens', label: 'ความไวไมโครโฟน', min: 0.5, max: 8, def: 1, step: 0.1, fmt: (v) => '×' + v.toFixed(1) }];
     if (typeof lipSet.sens !== 'number') lipSet.sens = 1;
     buildSliders(box, SENS, lipSet, () => LS.saveSettings(lipSet));
-    const sh = document.createElement('div'); sh.className = 'hint'; sh.textContent = '喋っても 口の開きが小さいときは 上げる（喋ったときに、上の棒が いっぱいまで 伸びるくらいが 目安）'; box.appendChild(sh);
+    const sh = document.createElement('div'); sh.className = 'hint'; sh.textContent = 'หากพูดแล้วปากขยับน้อยให้เพิ่มค่านี้ (ปรับให้แถบเสียงด้านบนขยับเกือบสุดเวลาพูด)'; box.appendChild(sh);
     PREF_RESETS.push(() => { lipSet.sens = 1; SENS[0].input.value = 1; SENS[0].show(); LS.saveSettings(lipSet); });
   }
   const note = document.createElement('div'); note.className = 'hint';
-  note.textContent = '口の形が声と合わないときは、「声を覚えさせる」を押して、案内のとおりに「あー」「いー」…と 1 つずつ、のばして言ってください。';
+  note.textContent = 'หากรูปปากไม่ตรงกับเสียงพูด กด "จดจำเสียงพูด" แล้วออกเสียงสระทีละตัวตามคำแนะนำ';
   root.appendChild(note);
-  const JA = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
+  const JA = { a: 'อา', i: 'อี', u: 'อู', e: 'เอ', o: 'โอ' };
   const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '6px';
   const info = document.createElement('div'); info.id = 'lipinfo'; info.className = 'hint'; info.style.minHeight = '1.5em';
-  const showCal = () => { const c = lipSet.centers || {}; info.textContent = '覚えた声: ' + (LS.VOWELS.filter((v) => c[v]).map((v) => JA[v]).join(' ') || 'なし（一般的な値 ×「声の高さ」を使っています）'); };
-  // 声を覚えさせる: あ → お を、1 つずつ案内する（押してから言い始めるまでの間を取る）
+  const showCal = () => { const c = lipSet.centers || {}; info.textContent = 'เสียงที่จำไว้: ' + (LS.VOWELS.filter((v) => c[v]).map((v) => JA[v]).join(' ') || 'ยังไม่มี (ใช้ค่ามาตรฐาน × โทนเสียง)'); };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let busy = false;
   const learn = async (list, btn) => {
@@ -4813,53 +4760,52 @@ if (model.mouthVector && model.mouthVector.style === 2) {
     busy = true; btn.classList.add('on');
     try {
       if (!lip) { $('#mic').checked = true; await startMic(); }
-      if (!lip) { info.textContent = 'マイクを使えませんでした。ブラウザの、マイクの許可を確かめてください。'; return; }
+      if (!lip) { info.textContent = 'ไม่สามารถใช้งานไมโครโฟนได้ กรุณาตรวจสอบสิทธิ์ไมค์ของเบราว์เซอร์'; return; }
       for (let i = 0; i < list.length; i++) {
-        const v = list[i], cnt = list.length > 1 ? '（' + (i + 1) + ' / ' + list.length + '）' : '';
+        const v = list[i], cnt = list.length > 1 ? ' (' + (i + 1) + ' / ' + list.length + ')' : '';
         let r = null;
         for (let k = 0; k < 2 && !r && lip; k++) {
-          info.textContent = (k ? '聞き取れませんでした。もう一度、' : '') + '「' + JA[v] + 'ー」と、のばして言ってください…' + cnt;
+          info.textContent = (k ? 'ฟังไม่ชัด ลองอีกครั้ง: ' : '') + 'กรุณาลากเสียง "' + JA[v] + 'ー" ยาวๆ…' + cnt;
           await wait(700);
           if (lip) r = await lip.calibrate(v, 1300);
         }
-        if (!r) { info.textContent = '「' + JA[v] + '」が聞き取れませんでした。静かな所で、もう一度押してください。'; return; }
+        if (!r) { info.textContent = 'จับเสียง "' + JA[v] + '" ไม่ได้ กรุณาลองใหม่ในที่เงียบ'; return; }
       }
       showCal();
     } finally { busy = false; btn.classList.remove('on'); }
   };
-  const wiz = document.createElement('button'); wiz.id = 'lipwiz'; wiz.textContent = '声を覚えさせる';
-  wiz.title = '「あ」から「お」まで、順に 1 秒ずつ、あなたの声を覚えます';
+  const wiz = document.createElement('button'); wiz.id = 'lipwiz'; wiz.textContent = 'จดจำเสียงพูด';
+  wiz.title = 'บันทึกเสียงสระทีละตัวตามลำดับ';
   wiz.addEventListener('click', () => learn(LS.VOWELS, wiz));
   row.appendChild(wiz);
   const row2 = document.createElement('div'); row2.className = 'row hint'; row2.style.gap = '2px';
-  row2.appendChild(document.createTextNode('1 つだけ覚え直す:'));
+  row2.appendChild(document.createTextNode('จำใหม่เฉพาะตัว:'));
   for (const v of LS.VOWELS) {
     const b = document.createElement('button'); b.textContent = JA[v]; b.className = 'ghost mini';
-    b.title = '「' + JA[v] + '」だけ、覚え直す';
+    b.title = 'จำเสียง "' + JA[v] + '" ใหม่';
     b.addEventListener('click', () => learn([v], b));
     row2.appendChild(b);
   }
-  const clr = document.createElement('button'); clr.textContent = '忘れる'; clr.className = 'ghost';
+  const clr = document.createElement('button'); clr.textContent = 'ล้างค่าเสียง'; clr.className = 'ghost';
   clr.addEventListener('click', () => { lipSet.centers = null; LS.saveSettings(lipSet); showCal(); });
   row.appendChild(clr);
   root.appendChild(row); root.appendChild(row2); root.appendChild(info); showCal();
-  // 口のデモ（音は出さない）: 「口パクデモ」は、ふだんの画面に置く。「あいうえお」は、母音の口の大きさの所に置く
   const demos = $('#demos');
-  const talk = document.createElement('button'); talk.id = 'talkdemo'; talk.textContent = '口パクデモ';
-  talk.title = 'せりふの母音どおりに口を動かします（音は出ません）。もう一度押すと止まります';
+  const talk = document.createElement('button'); talk.id = 'talkdemo'; talk.textContent = 'ทดสอบขยับปาก';
+  talk.title = 'จำลองการขยับปากพูด (ไม่มีเสียง) กดซ้ำเพื่อหยุด';
   const showTalk = () => talk.classList.toggle('on', talkDemo >= 0);
   talk.addEventListener('click', () => { if (talkDemo >= 0) { talkDemo = -1; if (!micOn) restMouth(); } else talkDemo = performance.now() / 1000; showTalk(); });
   demos.appendChild(talk); showTalk();
-  const demo = document.createElement('button'); demo.id = 'aiueo'; demo.textContent = 'あいうえお と言わせる';
-  demo.title = '「あ・い・う・え・お」を順に 2 回言わせます（音は出ません）';
+  const demo = document.createElement('button'); demo.id = 'aiueo'; demo.textContent = 'ทดสอบออกเสียง a-i-u-e-o';
+  demo.title = 'จำลองรูปปาก อา-อี-อู-เอ-โอ 2 รอบ (ไม่มีเสียง)';
   demo.addEventListener('click', () => { talkDemo = -1; showTalk(); lipDemo = performance.now() / 1000; });
   const vr = $('#vowelrow');
   if (vr) { demo.className = 'ghost'; vr.appendChild(demo); } else demos.appendChild(demo);
 }
 // ---- 「好みを全部もとに戻す」（動きの好み・向きの上限・マイクの口パクの 3 本・母音の口の大きさ。覚えた声は、消さない）
 {
-  const b = document.createElement('button'); b.id = 'prefreset'; b.className = 'wide'; b.textContent = '好みを全部もとに戻す';
-  b.title = '動きの好み・向きの上限・マイクの口パク・母音の口の大きさを、このキャラの初期値に戻します（覚えた声は、消しません）';
+  const b = document.createElement('button'); b.id = 'prefreset'; b.className = 'wide'; b.textContent = 'รีเซ็ตการปรับแต่งทั้งหมด';
+  b.title = 'คืนค่าเริ่มต้นของการขยับ ขีดจำกัดการหัน ไมโครโฟน และขนาดปากตามสระ (เสียงที่จำไว้จะไม่ถูกลบ)';
   b.style.marginTop = '14px';
   b.addEventListener('click', () => { for (const f of PREF_RESETS) f(); });
   $('#p_reset').appendChild(b);
@@ -4868,35 +4814,35 @@ if (model.mouthVector && model.mouthVector.style === 2) {
 // ---- 実験 24: 表情を作る・直す。今 選んでいる表情の、目・瞳・眉の「混ぜ方」を スライダーで 動かして、その値を 書き出す（char.json の faceExprs に 貼る）
 {
   const EE = [
-    { key: 'eyeMul', label: '目の開き（1 = ふつう・1.2 = 見開く・0 = 閉じる）', min: 0, max: 1.3, def: 1 },
-    { key: 'eyeBig', label: '目の大きさ（+0.3 で 1.3 倍）', min: -0.3, max: 0.5, def: 0 },
-    { key: 'irisK', label: '瞳の大きさ（−0.9 で 点・+ で 大きく）', min: -0.92, max: 0.6, def: 0 },
-    { key: 'lookX', label: '視線 左右（− 画面左 / + 画面右。±2 で 白目の端）', min: -2, max: 2, def: 0 },
-    { key: 'lookY', label: '視線 上下（− 上 / + 下）', min: -2, max: 2, def: 0 },
-    { key: 'irisSpread', label: '左右の瞳の間（+ 外へ開く / − 寄せる。寄り目・離れ目の直し）', min: -1.5, max: 1.5, def: 0 },
-    { key: 'eyeSmile', label: '笑い目', min: 0, max: 1, def: 0 },
-    { key: 'eyeTilt', label: '目の傾き（困り − / にらみ +）', min: -1, max: 1, def: 0 },
-    { key: 'eyeJito', label: 'ジト目', min: 0, max: 1, def: 0 },
-    { key: 'eyeShut', label: 'ぎゅっと閉じる', min: 0, max: 1, def: 0 },
-    { key: 'browY', label: '眉の上下', min: -1, max: 1, def: 0 },
-    { key: 'browAngle', label: '眉の角度（困り − / 怒り +）', min: -1, max: 1, def: 0 },
-    { key: 'browForm', label: '眉の形（山なり +）', min: -1, max: 1, def: 0 },
-    { key: 'cheek', label: 'ほほの赤み', min: 0, max: 1, def: 0 },
-    { key: 'talkRound', label: '喋るときの口を すぼめる（あ・え → お、い → う）', min: 0, max: 1, def: 0 },
-    { key: 'mouthDy', label: '差し替えの口の 上下の位置（+ で下。画素）', min: -80, max: 120, def: 0, step: 1 },
-    { key: 'mouthBig', label: '差し替えの口の 大きさ（+0.2 で 1.2 倍）', min: -0.4, max: 0.6, def: 0 },
+    { key: 'eyeMul', label: 'การลืมตา (1 = ปกติ, 1.2 = เบิกตา, 0 = หลับตา)', min: 0, max: 1.3, def: 1 },
+    { key: 'eyeBig', label: 'ขนาดตา (+0.3 = 1.3 เท่า)', min: -0.3, max: 0.5, def: 0 },
+    { key: 'irisK', label: 'ขนาดม่านตา (−0.9 = จุด, + = ใหญ่ขึ้น)', min: -0.92, max: 0.6, def: 0 },
+    { key: 'lookX', label: 'สายตา ซ้าย-ขวา (− ซ้ายจอ / + ขวาจอ)', min: -2, max: 2, def: 0 },
+    { key: 'lookY', label: 'สายตา ขึ้น-ลง (− บน / + ล่าง)', min: -2, max: 2, def: 0 },
+    { key: 'irisSpread', label: 'ระยะห่างม่านตา (+ กางออก / − ชิดเข้า)', min: -1.5, max: 1.5, def: 0 },
+    { key: 'eyeSmile', label: 'ตายิ้ม', min: 0, max: 1, def: 0 },
+    { key: 'eyeTilt', label: 'ความเอียงตา (เศร้า − / ดุ +)', min: -1, max: 1, def: 0 },
+    { key: 'eyeJito', label: 'ตามองแรง (Jito)', min: 0, max: 1, def: 0 },
+    { key: 'eyeShut', label: 'หลับตาปี๋', min: 0, max: 1, def: 0 },
+    { key: 'browY', label: 'คิ้ว ขึ้น-ลง', min: -1, max: 1, def: 0 },
+    { key: 'browAngle', label: 'มุมคิ้ว (เศร้า − / โกรธ +)', min: -1, max: 1, def: 0 },
+    { key: 'browForm', label: 'ทรงคิ้ว (โค้งขึ้น +)', min: -1, max: 1, def: 0 },
+    { key: 'cheek', label: 'แก้มแดง', min: 0, max: 1, def: 0 },
+    { key: 'talkRound', label: 'ห่อปากเวลาพูด', min: 0, max: 1, def: 0 },
+    { key: 'mouthDy', label: 'ตำแหน่งปากเปลี่ยนภาพ ขึ้น-ลง (พิกเซล)', min: -80, max: 120, def: 0, step: 1 },
+    { key: 'mouthBig', label: 'ขนาดปากเปลี่ยนภาพ (+0.2 = 1.2 เท่า)', min: -0.4, max: 0.6, def: 0 },
   ];
-  const root = uiSection('exprEdit', '表情を作る・直す（目・瞳・眉の混ぜ方）');
+  const root = uiSection('exprEdit', 'สร้าง/แก้ไขสีหน้า (ผสมตา・ม่านตา・คิ้ว)');
   const note = document.createElement('div');
   note.style.cssText = 'color:#9aa0b0;margin-bottom:6px';
-  note.textContent = '表情のボタンを 1 つ選んでから、スライダーを動かすと、その表情の 目・瞳・眉が すぐ変わります（「通常」は 変えられません）。決まったら「この表情の値を書き出す」で 出た文字を 貼ってください。ページを開き直すと、もとの値に戻ります。';
+  note.textContent = 'เลือกปุ่มสีหน้าก่อน แล้วเลื่อนสไลเดอร์เพื่อปรับ (ไม่สามารถแก้ "ปกติ" ได้) จากนั้นกดส่งออกค่าสีหน้าเพื่อนำไปวางใน char.json';
   root.appendChild(note);
   const cur = document.createElement('div'); cur.style.cssText = 'margin-bottom:6px;font-weight:bold'; root.appendChild(cur);
-  {   // 実験 26: 演技で 使う顔（表情のボタンには 出していない）も、ここで 選んで 直せるようにする。押すと、その顔のまま 止まる（戻すときは、表情のボタンを 押す）
-    const faces = ['大泣き', '仰天', '激怒', '激怒_怒鳴る'].filter((n) => (model.faceExprs || {})[n] && !model.faceExprs[n].eyes);   // ここは、表情の表に 足す所より 前に 走るので、モデルの設定で 見る。目が 古い作り（絵を貼った目）の物は 出さない
+  {
+    const faces = ['大泣き', '仰天', '激怒', '激怒_怒鳴る'].filter((n) => (model.faceExprs || {})[n] && !model.faceExprs[n].eyes);
     if (faces.length) {
       const row = document.createElement('div'); row.className = 'row'; row.id = 'exprEditFaces'; row.style.marginBottom = '6px';
-      const lb = document.createElement('span'); lb.textContent = '演技の顔を 選ぶ: '; lb.style.cssText = 'color:#9aa0b0;align-self:center'; row.appendChild(lb);
+      const lb = document.createElement('span'); lb.textContent = 'เลือกหน้าสำหรับท่าทาง: '; lb.style.cssText = 'color:#9aa0b0;align-self:center'; row.appendChild(lb);
       for (const n of faces) { const fb = document.createElement('button'); fb.dataset.face = n; fb.textContent = n; fb.addEventListener('click', () => setExpr(n)); row.appendChild(fb); }
       root.appendChild(row);
     }
@@ -4909,9 +4855,9 @@ if (model.mouthVector && model.mouthVector.style === 2) {
   exprEditSync = () => {
     const e = EXPR[exprName] || {};
     for (const t of EE) { val[t.key] = typeof e[t.key] === 'number' ? e[t.key] : t.def; if (t.input) { t.input.value = val[t.key]; if (t.show) t.show(); } }
-    cur.textContent = '今の表情: ' + exprName;
+    cur.textContent = 'สีหน้าปัจจุบัน: ' + exprName;
   };
-  const b = document.createElement('button'); b.id = 'exprEditOut'; b.textContent = 'この表情の値を書き出す'; b.style.marginTop = '6px';
+  const b = document.createElement('button'); b.id = 'exprEditOut'; b.textContent = 'ส่งออกค่าสีหน้านี้'; b.style.marginTop = '6px';
   let ta = null;
   b.addEventListener('click', () => {
     const e = EXPR[exprName] || {}, fe = (model.faceExprs || {})[exprName] || {}, o = {}, r2 = (v) => Math.round(v * 100) / 100;
@@ -4926,10 +4872,10 @@ if (model.mouthVector && model.mouthVector.style === 2) {
   root.appendChild(b);
 }
 {
-  const root = uiSection('export', '今の調整値を書き出す（初期値にする）');
+  const root = uiSection('export', 'ส่งออกค่าที่ปรับแต่ง (ตั้งเป็นค่าเริ่มต้น)');
   const EXPORT_SKIP = new Set(['yaw', 'pitch', 'roll', 'bodyX', 'mouthOpen']);
   const b = document.createElement('button');
-  b.textContent = '今の調整値を書き出す';
+  b.textContent = 'ส่งออกค่าที่ปรับแต่งปัจจุบัน';
   // 文字の欄は、押されたときに初めて作る（最初から置くと、ヘッドレス Chrome での撮影が時々固まった）
   let ta = null;
   const makeTa = () => {
@@ -4956,7 +4902,7 @@ if (model.mouthVector && model.mouthVector.style === 2) {
     o.eyeTune = {}; for (const t of EYE_TUNE) o.eyeTune[t.key] = r2(eyeTune[t.key]);
     if (!ta) makeTa();
     ta.value = JSON.stringify(o, null, 1); ta.select();
-    const done = (ok) => { msg.textContent = (ok ? 'コピーしました。' : '下の文字を選んでコピーしてください。') + 'char.json の同じ名前の項目（tune・params・view・mouthVector・hat・physics_tune・mouthShapes・keyMouthShapes・eyeTune）と置き換えて、モデルを書き出し直すと初期値になります。params（目・視線・眉・瞳・ほほ・口の値）は、「手で動かす」で動かしているときは、そのスライダーの今の値、それ以外のときは、今の初期値です（顔の向き・体の左右・口の開きは 入りません）。view は、今の映す範囲です。「動きの好み」の % は、使う人の好みなので、入りません。'; };
+    const done = (ok) => { msg.textContent = (ok ? 'คัดลอกแล้ว ' : 'กรุณาคัดลอกข้อความด้านล่าง ') + 'นำไปวางแทนที่ใน char.json ของตัวละครแล้ว export โมเดลใหม่เพื่อใช้เป็นค่าเริ่มต้น'; };
     done(false);   // 先に案内を出す（コピーの結果が返ってこない環境がある）
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), () => done(false));
   });
@@ -4966,46 +4912,46 @@ if (model.mouthVector && model.mouthVector.style === 2) {
 // 値は ブラウザに 保存（動画の ファイルごと = 動画を 替えたら、古い 保存は 効かない）。配信（OBS）で 効かせるには、「位置を書き出す」で 出た 値を clips/<モデル>/clips.json に 書く
 // （OBS の ブラウザソースは、保存の 場所が 別。URL の clip_x=・clip_y=・clip_h=・clip_vol= でも 決められる）
 if (CLIP) {
-  const root = uiSection('clip', '動画の位置（ひょこっ＋動画）');
+  const root = uiSection('clip', 'ตำแหน่งวิดีโอ (แอบโผล่+วิดีโอ)');
   const CKEY = MODEL_NAME + '.clip.v1.' + CLIP.file, B = CLIP.base;
   const sameBase = (b) => !!b && ['x', 'y', 'h', 'vol'].every((k) => b[k] === B[k]);   // 保存した ときの clips.json の 値（直したら、古い 保存は 効かない。コードの 見直し）
   try { const sv = JSON.parse(localStorage.getItem(CKEY) || '{}'); if (sameBase(sv.base)) for (const k of ['x', 'y', 'h', 'vol']) if (typeof (sv.pos || {})[k] === 'number' && !CLIP.url[k]) CLIP.pos[k] = sv.pos[k]; } catch (e) { /* 保存が使えない環境では clips.json の 値のまま */ }
   const saveClip = () => { try { const o = {}; for (const k of ['x', 'y', 'h', 'vol']) if (!CLIP.url[k]) o[k] = CLIP.pos[k]; localStorage.setItem(CKEY, JSON.stringify({ pos: o, base: B })); } catch (e) { /* 保存できなくても 動作は 続ける */ } };   // URL で 決めた 項目は 保存しない
   const hvRun = () => gkRun.on && gkRun.kind === 'hyokov';   // 動画を 流している 演技の 最中は、止めた コマを 出さない（出すと 動画が 止まって 飛び出す。コードの 見直し）。終わったら clipStep が 出す
   const note = document.createElement('div'); note.style.cssText = 'color:#9aa0b0;margin:0 0 6px;font-size:12px';
-  note.textContent = '動画: ' + CLIP.file + '（' + (CLIP.key === 'green' ? '緑の背景を抜く' : '背景が透明') + '）。読み込み中…';
+  note.textContent = 'วิดีโอ: ' + CLIP.file + ' (' + (CLIP.key === 'green' ? 'ตัดฉากเขียว' : 'พื้นหลังโปร่งใส') + ') กำลังโหลด…';
   root.appendChild(note);
   const al = document.createElement('label'); al.className = 'chk';
-  al.innerHTML = '<input type="checkbox"> 止めて 重ねて 見る（位置合わせ）';
+  al.innerHTML = '<input type="checkbox"> หยุดภาพเพื่อซ้อนทาบจัดตำแหน่ง';
   const ac = al.firstChild; ac.checked = CLIP_ALIGN.on;
   ac.addEventListener('change', () => { CLIP_ALIGN.on = ac.checked; if (hvRun()) return; if (ac.checked) CLIP.still(CLIP_ALIGN.t); else CLIP.stop(); });
   root.appendChild(al);
   const sl = document.createElement('div'); sl.style.marginTop = '4px'; root.appendChild(sl);
-  const FR = [{ key: 't', label: '見るコマ（秒）', min: 0, max: 10, step: 0.05, fmt: (v) => v.toFixed(2) }];
+  const FR = [{ key: 't', label: 'เฟรมที่ดู (วินาที)', min: 0, max: 10, step: 0.05, fmt: (v) => v.toFixed(2) }];
   buildSliders(sl, FR, CLIP_ALIGN, () => { if (CLIP_ALIGN.on && !hvRun()) CLIP.still(CLIP_ALIGN.t); });
   const ITEMS = [
-    { key: 'x', label: '左右（まん中）', min: Math.round(B.x - 1600), max: Math.round(B.x + 1600), step: 1 },
-    { key: 'y', label: '上下（まん中）', min: Math.round(B.y - 1600), max: Math.round(B.y + 1600), step: 1 },
-    { key: 'h', label: '大きさ', min: Math.round(B.h * 0.3), max: Math.round(B.h * 3), step: 1, fmt: (v) => Math.round(v / B.h * 100) + '%' },
-    { key: 'vol', label: '音の大きさ', min: 0, max: 1, step: 0.01, fmt: pct },
+    { key: 'x', label: 'ซ้าย-ขวา (กึ่งกลาง)', min: Math.round(B.x - 1600), max: Math.round(B.x + 1600), step: 1 },
+    { key: 'y', label: 'ขึ้น-ลง (กึ่งกลาง)', min: Math.round(B.y - 1600), max: Math.round(B.y + 1600), step: 1 },
+    { key: 'h', label: 'ขนาด', min: Math.round(B.h * 0.3), max: Math.round(B.h * 3), step: 1, fmt: (v) => Math.round(v / B.h * 100) + '%' },
+    { key: 'vol', label: 'ระดับเสียง', min: 0, max: 1, step: 0.01, fmt: pct },
   ];
   buildSliders(sl, ITEMS, CLIP.pos, () => { CLIP.setVol(); saveClip(); });
   CLIP.ok.then(() => {
     const d = CLIP.dur(), inp = FR[0].input;
-    inp.max = String(d > 0 ? Math.max(d - 0.02, 0) : 30); FR[0].show();   // 長さが 分からない 動画は 30 秒まで
-    note.textContent = '動画: ' + CLIP.file + '（' + (d > 0 ? d.toFixed(1) + ' 秒' : '長さ不明') + '・' + CLIP.video.videoWidth + '×' + CLIP.video.videoHeight + '・' + (CLIP.key === 'green' ? '緑の背景を抜く' : '背景が透明') + '）';
-  }, () => { note.textContent = '動画を 読めませんでした: ' + CLIP.file; });
+    inp.max = String(d > 0 ? Math.max(d - 0.02, 0) : 30); FR[0].show();
+    note.textContent = 'วิดีโอ: ' + CLIP.file + ' (' + (d > 0 ? d.toFixed(1) + ' วินาที' : 'ไม่ทราบความยาว') + '・' + CLIP.video.videoWidth + '×' + CLIP.video.videoHeight + '・' + (CLIP.key === 'green' ? 'ตัดฉากเขียว' : 'พื้นหลังโปร่งใส') + ')';
+  }, () => { note.textContent = 'ไม่สามารถโหลดวิดีโอได้: ' + CLIP.file; });
   const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '6px'; root.appendChild(row);
   const btn = (label, f) => { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', f); row.appendChild(b); return b; };
-  btn('流して見る（演技を出す）', () => gkPlay('hyokov'));
-  btn('初期値に戻す', () => { for (const k of ['x', 'y', 'h', 'vol']) CLIP.pos[k] = B[k]; for (const p of ITEMS) { p.input.value = String(CLIP.pos[p.key]); p.show(); } CLIP.setVol(); try { localStorage.removeItem(CKEY); } catch (e) { /* 同上 */ } });
+  btn('เล่นทดสอบ', () => gkPlay('hyokov'));
+  btn('รีเซ็ตค่าเริ่มต้น', () => { for (const k of ['x', 'y', 'h', 'vol']) CLIP.pos[k] = B[k]; for (const p of ITEMS) { p.input.value = String(CLIP.pos[p.key]); p.show(); } CLIP.setVol(); try { localStorage.removeItem(CKEY); } catch (e) { /* 同上 */ } });
   let ta = null;
   const msg = document.createElement('div'); msg.style.cssText = 'color:#9aa0b0;margin-top:4px';
-  btn('位置を書き出す', () => {
-    const o = { hyokov: { file: CLIP.file, key: CLIP.key, x: Math.round(CLIP.pos.x), y: Math.round(CLIP.pos.y), h: Math.round(CLIP.pos.h), vol: Math.round(CLIP.pos.vol * 100) / 100, ...(CLIP.end > 0 ? { end: CLIP.end } : {}) } };   // 止める 秒（end）も 一緒に（実験 50d）
+  btn('ส่งออกตำแหน่ง', () => {
+    const o = { hyokov: { file: CLIP.file, key: CLIP.key, x: Math.round(CLIP.pos.x), y: Math.round(CLIP.pos.y), h: Math.round(CLIP.pos.h), vol: Math.round(CLIP.pos.vol * 100) / 100, ...(CLIP.end > 0 ? { end: CLIP.end } : {}) } };
     if (!ta) { ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 3; ta.spellcheck = false; ta.style.cssText = 'width:100%;box-sizing:border-box;margin-top:6px;font:11px/1.4 Consolas,monospace;background:#1b1c22;color:#e8e8ea;border:1px solid #474a58;border-radius:6px'; root.appendChild(ta); root.appendChild(msg); }
     ta.value = JSON.stringify(o); ta.select();
-    const done = (ok) => { msg.textContent = (ok ? 'コピーしました。' : '上の文字を選んでコピーしてください。') + 'clips/' + MODEL_NAME + '/clips.json の hyokov に 書くと、配信（OBS）でも この位置になります。'; };
+    const done = (ok) => { msg.textContent = (ok ? 'คัดลอกแล้ว ' : 'กรุณาคัดลอกข้อความด้านบน ') + 'นำไปใส่ใน clips/' + MODEL_NAME + '/clips.json ที่คีย์ hyokov'; };
     done(false);
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), () => done(false));
   });
@@ -5034,10 +4980,19 @@ if (CLIP) {
   const want = ['通常', 'にこ', '笑顔', '照れ', '怒り', 'びっくり', '困り', 'ウインク'].filter((n) => names.includes(n));
   const favs = want.length >= 5 ? want : names.slice(0, 8);   // その表情が無いモデル（前の作り方）では、先頭から 8 個
   const xr = $('#exprs'), fr = xr.querySelector('.favs'), mr = xr.querySelector('.more');
+  const EXPR_LABEL = {
+    '通常': 'ปกติ', 'にこ': 'ยิ้มน้อยๆ', '笑顔': 'ยิ้มกว้าง', '閉じ目': 'หลับตา', '怒り': 'โกรธ',
+    '蔑む': 'ดูถูก', '青ざめ': 'ซีดเผือด', '照れ': 'เขินอาย', 'ハート': 'ตาหัวใจ', 'キラキラ': 'ตาประกาย',
+    'ぐるぐる': 'มึนงง', '闇': 'มืดมน', 'てへ': 'แลบลิ้น', 'わーい': 'เย้', 'にしし': 'ยิ้มแฉ่ง',
+    'にやり': 'ยิ้มเจ้าเล่ห์', 'ウインク': 'ขยิบตา', 'びっくり': 'ตกใจ', 'ぽかん': 'อ้าปากค้าง',
+    'ジト目': 'มองแรง', '困り': 'ลำบากใจ', 'ぎゅっ': 'หลับตาปี๋', 'やったー': 'ไชโย',
+    'がーん': 'ช็อก', 'ぷんぷん': 'งอน', '大泣き': 'ร้องไห้โฮ', '仰天': 'ตกใจสุดขีด',
+    '激怒': 'โกรธจัด', '激怒_怒鳴る': 'ตะโกนโกรธ', 'ω': 'ปาก ω'
+  };
   const add = (name, root, key) => {
     const b = document.createElement('button');
-    b.dataset.name = name; b.textContent = name;
-    if (key !== undefined) { const k = document.createElement('kbd'); k.textContent = key; b.appendChild(k); b.title = '数字キー ' + key + ' でも切り替え'; }
+    b.dataset.name = name; b.textContent = EXPR_LABEL[name] || name;
+    if (key !== undefined) { const k = document.createElement('kbd'); k.textContent = key; b.appendChild(k); b.title = 'กดปุ่มตัวเลข ' + key + ' เพื่อสลับ'; }
     b.addEventListener('click', () => setExpr(name));
     root.appendChild(b);
   };
@@ -5047,7 +5002,7 @@ if (CLIP) {
   const tg = $('#exprtoggle'), OPEN_KEY = 'keshin2d.ui.exprs.v1';
   let open = false;
   try { open = localStorage.getItem(OPEN_KEY) === '1'; } catch (e) { /* 保存が使えない環境では閉じたまま */ }
-  const show = () => { xr.classList.toggle('open', open); tg.textContent = open ? '▾ ほかの表情を閉じる' : '▸ ほかの表情（' + rest.length + '）'; };
+  const show = () => { xr.classList.toggle('open', open); tg.textContent = open ? '▾ ซ่อนสีหน้าเพิ่มเติม' : '▸ สีหน้าเพิ่มเติม (' + rest.length + ')'; };
   tg.addEventListener('click', () => { open = !open; try { localStorage.setItem(OPEN_KEY, open ? '1' : '0'); } catch (e) { /* 同上 */ } show(); });
   if (!rest.length) tg.parentElement.style.display = 'none';
   show();
@@ -5070,7 +5025,7 @@ fetch('models/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
 for (const b of document.querySelectorAll('#modes button')) b.addEventListener('click', () => { if (b.dataset.mode === 'mouse') setExpr('通常'); setMode(b.dataset.mode); });
 $('#mic').addEventListener('change', (e) => { if (e.target.checked) startMic(); else stopMic(); });
 { // マイクの音の大きさと、いま聞こえている母音（ふだんの画面）
-  const bar = $('#micmeter i'), vw = $('#micvowel'), JA = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
+  const bar = $('#micmeter i'), vw = $('#micvowel'), JA = { a: 'อา', i: 'อี', u: 'อู', e: 'เอ', o: 'โอ' };
   let last = '';
   setInterval(() => {
     const w = micOn ? Math.round(100 * clamp(Math.sqrt(lipNow.vol) * 1.8, 0, 1)) + '%' : '0';
@@ -5170,8 +5125,8 @@ $('#obsurl').addEventListener('click', () => {
     msg.parentElement.insertBefore(box, msg);
   }
   box.value = url; box.select();
-  const tail = 'OBS の「ブラウザ」ソースの URL に貼ってください。起動した黒い窓（サーバー）は、開いたままにします。調整を変えたら、もう一度コピーして貼り直します（マイクの声の覚えは、URL には入りません）。';
-  const done = (ok) => { msg.textContent = (ok ? 'コピーしました。' : '上の文字を選んでコピーしてください。') + tail; };
+  const tail = 'นำไปวางในช่อง URL ของ Browser Source ใน OBS (ต้องเปิดหน้าต่างเซิร์ฟเวอร์ทิ้งไว้ หากปรับค่าใหม่ให้กดคัดลอกและวางซ้ำ)';
+  const done = (ok) => { msg.textContent = (ok ? 'คัดลอกแล้ว ' : 'กรุณาคัดลอกข้อความด้านบน ') + tail; };
   done(false);   // 先に案内を出す（コピーの結果が返ってこない環境がある）
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => done(true), () => done(false));
 });

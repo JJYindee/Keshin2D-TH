@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="ja">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keshin2D</title>
-<meta name="description" content="キャラクターの絵を、ブラウザで動かす 2D アバター。マウス・Web カメラ・マイクで動かせます。">
-<!-- リンクを貼ったときに出る、見出しと絵（デモのページ用。別の場所に置くときは、og:image の URL を、その場所のものに替える） -->
+<title>Keshin2D — 2D Avatar</title>
+<meta name="description" content="อวาตาร์ 2D ที่ทำงานบนเบราว์เซอร์ ควบคุมด้วยเมาส์ เว็บแคม และไมโครโฟน">
+<!-- เมตาแท็กสำหรับแสดงตัวอย่างลิงก์ -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Keshin2D（化身 2D）">
-<meta property="og:description" content="キャラクターの絵を、ブラウザで動かす 2D アバター">
+<meta property="og:title" content="Keshin2D — 2D Avatar">
+<meta property="og:description" content="อวาตาร์ 2D ที่ทำงานบนเบราว์เซอร์ ควบคุมด้วยเมาส์ เว็บแคม และไมโครโฟน">
 <meta property="og:image" content="https://rotejin.github.io/Keshin2D/docs/images/social_preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23b9a3f0%22/%3E%3Ccircle cx=%2211%22 cy=%2215%22 r=%222.5%22 fill=%22%23333%22/%3E%3Ccircle cx=%2221%22 cy=%2215%22 r=%222.5%22 fill=%22%23333%22/%3E%3C/svg%3E">
@@ -125,47 +125,47 @@
 <div id="ui">
   <div class="uihead">
     <span class="brand">Keshin2D<small id="modelname"></small></span>
-    <select id="modelsel" title="モデルを切り替えます" hidden></select>
-    <button id="hide" class="ghost" title="パネルを隠す（H キーでも切り替え）">隠す ✕</button>
+    <select id="modelsel" title="สลับโมเดล" hidden></select>
+    <button id="hide" class="ghost" title="ซ่อนแผงควบคุม (กดปุ่ม H เพื่อสลับ)">ซ่อน ✕</button>
   </div>
 
-  <h2>動かし方</h2>
+  <h2>วิธีควบคุม</h2>
   <div class="seg" id="modes">
-    <button data-mode="mouse" title="カーソルの方を向きます">マウス</button>
-    <button data-mode="camera" title="Web カメラで、顔の動きに合わせます">カメラ</button>
-    <button data-mode="demo" title="ひとり芝居を、くり返し再生します">おまかせ</button>
+    <button data-mode="mouse" title="หันหน้าตามเคอร์เซอร์เมาส์">เมาส์</button>
+    <button data-mode="camera" title="ขยับตามใบหน้าผ่านเว็บแคม">กล้อง</button>
+    <button data-mode="demo" title="เล่นท่าทางอัตโนมัติวนซ้ำ">อัตโนมัติ</button>
   </div>
-  <div class="row" id="camopts"><label class="chk"><input type="checkbox" id="mirror" checked> 鏡写し（自分が右を向くと、画面でも右へ）</label></div>
+  <div class="row" id="camopts"><label class="chk"><input type="checkbox" id="mirror" checked> กลับด้านกระจก (หันขวาแล้วตัวละครหันขวาตาม)</label></div>
   <div id="status"></div>
 
-  <h2>声と口</h2>
+  <h2>เสียงและปาก</h2>
   <div class="row">
-    <label class="chk"><input type="checkbox" id="mic"> マイクで口パク</label>
-    <div id="micmeter" title="マイクの音の大きさ"><i></i></div><span id="micvowel"></span>
+    <label class="chk"><input type="checkbox" id="mic"> ขยับปากตามไมค์</label>
+    <div id="micmeter" title="ระดับเสียงไมโครโฟน"><i></i></div><span id="micvowel"></span>
   </div>
   <div class="row" id="demos" style="margin-top:6px"></div>
 
-  <h2>表情</h2>
+  <h2>สีหน้า</h2>
   <div id="exprs"><div class="row favs"></div><div class="row more"></div></div>
-  <div class="hint"><button id="exprtoggle" class="ghost">▸ ほかの表情</button></div>
+  <div class="hint"><button id="exprtoggle" class="ghost">▸ สีหน้าเพิ่มเติม</button></div>
 
-  <h2 id="handsh" hidden>手</h2>
+  <h2 id="handsh" hidden>มือ</h2>
   <div class="row" id="hands" hidden></div>
 
-  <h2 id="actsh" hidden>演技</h2>
+  <h2 id="actsh" hidden>ท่าทาง</h2>
   <div class="row" id="acts" hidden></div>
 
-  <h2>背景と配置</h2>
+  <h2>พื้นหลังและการจัดวาง</h2>
   <div class="row" id="bgs">
-    <button class="sw" data-bg="room" title="明るい色"></button>
-    <button class="sw" data-bg="dark" title="暗い色"></button>
-    <button class="sw" data-bg="white" title="白"></button>
-    <button class="sw" data-bg="green" title="緑（クロマキー）"></button>
-    <button class="sw" data-bg="transparent" title="透過（OBS のブラウザソース用）"></button>
+    <button class="sw" data-bg="room" title="สีสว่าง"></button>
+    <button class="sw" data-bg="dark" title="สีเข้ม"></button>
+    <button class="sw" data-bg="white" title="สีขาว"></button>
+    <button class="sw" data-bg="green" title="สีเขียว (Chroma Key)"></button>
+    <button class="sw" data-bg="transparent" title="พื้นหลังโปร่งใส (สำหรับ OBS Browser Source)"></button>
   </div>
-  <div class="hint">画面をドラッグで位置、ホイールで大きさ。<button id="viewreset" class="ghost">配置を戻す</button></div>
+  <div class="hint">ลากเพื่อย้ายตำแหน่ง เลื่อนลูกกลิ้งเพื่อซูม <button id="viewreset" class="ghost">รีเซ็ตตำแหน่ง</button></div>
 
-  <div class="sec main" data-sec="prefs"><button class="sechead">好みに合わせる<small>動き・髪の色・向きの上限・口</small></button><div class="secbody" id="prefs">
+  <div class="sec main" data-sec="prefs"><button class="sechead">ปรับแต่งตามใจชอบ<small>การขยับ・สีผม・ขีดจำกัดการหัน・ปาก</small></button><div class="secbody" id="prefs">
     <div class="blk" id="p_feel"></div>
     <div class="blk" id="p_hair"></div>
     <div class="blk" id="p_limits"></div>
@@ -174,18 +174,18 @@
     <div class="blk" id="p_reset"></div>
   </div></div>
 
-  <div class="sec" data-sec="author"><button class="sechead">キャラを作る人向け<small>細かい値と書き出し</small></button><div class="secbody" id="author">
-    <div class="hint" style="margin-top:0">キャラの初期値を決めるための項目です。ふだん使うだけなら、開かなくてかまいません。</div>
-    <div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" id="hair"> 髪を表示（外すと、顔の確認用）</label></div>
-    <div class="sec" data-sec="manual"><button class="sechead">手で動かす（表情・向き・口）</button><div class="secbody" id="sliders"></div></div>
-    <div class="sec" data-sec="tune"><button class="sechead">顔の動き・髪の揺れ（くわしく）</button><div class="secbody" id="tune"></div></div>
+  <div class="sec" data-sec="author"><button class="sechead">สำหรับผู้สร้างตัวละคร<small>ค่าละเอียดและส่งออก</small></button><div class="secbody" id="author">
+    <div class="hint" style="margin-top:0">ส่วนนี้ใช้ตั้งค่าเริ่มต้นของตัวละคร หากใช้งานทั่วไปไม่จำเป็นต้องเปิด</div>
+    <div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" id="hair"> แสดงผม (เอาออกเพื่อตรวจดูโครงหน้า)</label></div>
+    <div class="sec" data-sec="manual"><button class="sechead">ปรับด้วยมือ (สีหน้า・ทิศทาง・ปาก)</button><div class="secbody" id="sliders"></div></div>
+    <div class="sec" data-sec="tune"><button class="sechead">การขยับหน้า・การพลิ้วของผม (ละเอียด)</button><div class="secbody" id="tune"></div></div>
     <div id="sections"></div>
   </div></div>
 
-  <div class="foot"><button id="obsurl" class="wide" title="今の配置・背景・動かし方・好みの値を入れた URL を作ります">OBS 用の URL をコピー</button></div>
+  <div class="foot"><button id="obsurl" class="wide" title="สร้าง URL พร้อมตำแหน่ง พื้นหลัง โหมด และค่าปรับแต่งปัจจุบัน">คัดลอก URL สำหรับ OBS</button></div>
   <div id="obsmsg" class="hint"></div>
 </div>
-<button id="showui" title="パネルを出す（H キーでも切り替え）">☰</button>
+<button id="showui" title="แสดงแผงควบคุม (กดปุ่ม H เพื่อสลับ)">☰</button>
 <!-- エンジンの js は、開くたびに新しい版を取りに行く（?v= に今の時刻。avatar.js は、同じ印を、あとから読み込む js にも付ける）。
      印が無いと、ブラウザが前の版をしまったまま使い、直したエンジンが効かないことがある -->
 <script type="module">import('./js/avatar.js?v=' + Date.now());</script>
